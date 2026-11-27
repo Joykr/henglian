@@ -511,6 +511,8 @@ export function CalendarView() {
 }
 
 function EditForm({ session, today, errors, isNew = false, onChange, onCancel, onSave }: { session: CompletedSession; today: string; errors: string[]; isNew?: boolean; onChange: (session: CompletedSession) => void; onCancel: () => void; onSave: () => void }) {
+  const { state } = useStore();
+  const customExercises = state.customExercises ?? [];
   const [addError, setAddError] = useState("");
   const [detailOpen, setDetailOpen] = useState(() => !isNew || session.exercises.length > 0);
   const minutes = Math.max(0, Math.round(session.elapsedMs / 60000));
@@ -677,9 +679,10 @@ function EditForm({ session, today, errors, isNew = false, onChange, onCancel, o
           <ExercisePicker
             testId="history-picker"
             modeLimit={session.mode === "travel" ? "travel" : "any"}
+            customExercises={customExercises}
             addedIds={session.exercises.map((exercise) => exercise.exerciseId)}
             onAdd={(exercise) => {
-              const result = addHistoryExercise(session, exercise.id, createId("ex"));
+              const result = addHistoryExercise(session, exercise.id, createId("ex"), customExercises);
               if (result.error) setAddError(result.error);
               else { setAddError(""); onChange(result.session); }
             }}

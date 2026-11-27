@@ -1,5 +1,6 @@
-import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type CompletedSession, type DayType, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type Mode, type SessionPhoto, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
+import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type CompletedSession, type DayType, type Exercise, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type Mode, type MusclePart, type SessionPhoto, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
 import { DEFAULT_SLEEP_TARGET, parseClock } from "@/lib/checkins";
+import { isCustomExerciseId, MAX_CUSTOM_EXERCISES } from "@/lib/custom-exercises";
 import { getExercise } from "@/lib/exercises";
 import { isValidDateString } from "@/lib/dates";
 
@@ -9,6 +10,7 @@ const EXPERIENCES = new Set(["new", "some", "regular"]);
 const FREQUENCIES = new Set([3, 4, 5]);
 const CATEGORIES = new Set(["chest", "back", "shoulders", "arms", "legs", "core"]);
 const EQUIPMENT = new Set(["bodyweight", "dumbbell"]);
+const MUSCLE_PARTS = new Set<MusclePart>(["chest", "back", "shoulders", "glutes", "legs", "arms", "core"]);
 const DAY_TYPES = new Set<DayType>(["push", "pull", "legs", "core", "recovery", "custom"]);
 const WEEK_FOCUS_CHOICES = new Set<WeekFocusChoice>(["chest", "back", "shoulders", "glutes", "legs", "arms", "core", "conditioning", "rest"]);
 const TEMPLATE_MODES = new Set(["travel", "home", "any"]);
@@ -25,6 +27,7 @@ export function stateToBackup(state: AppState, exportedAt: string): BackupFile {
     templates: state.templates,
     sessions: state.sessions,
     checkins: state.checkins,
+    customExercises: state.customExercises ?? [],
     active: state.active,
   };
 }
@@ -38,6 +41,7 @@ export function backupToState(backup: BackupFile): AppState {
     templates: backup.templates,
     sessions: backup.sessions,
     checkins: backup.checkins ?? [],
+    customExercises: backup.customExercises ?? [],
     active,
   };
 }
@@ -57,12 +61,13 @@ export function parseBackup(raw: string): ParseResult {
   if (data.version !== APP_VERSION) errors.push("备份版本无法识别。请使用当前版本导出的文件。");
   if (!isIso(data.exportedAt)) errors.push("缺少有效的导出时间。");
   if (!isIso(data.updatedAt)) errors.push("缺少有效的更新时间。");
-  const settings = readSettings(data.settings, errors);
-  const templates = readTemplates(data.templates, errors);
+  const customExercises = readCustomExercises(data.customExercises, errors);
+  const settings = readSettings(data.settings, errors, customExercises ?? []);
+  const templates = readTemplates(data.templates, errors, customExercises ?? []);
   const sessions = readSessions(data.sessions, errors);
   const checkins = readCheckins(data.checkins, errors);
   const active = readActive(data.active, errors);
-  if (errors.length > 0 || !settings || !templates || !sessions || !checkins || active === undefined) {
+  if (errors.length > 0 || !settings || !templates || !sessions || !checkins || !customExercises || active === undefined) {
     return fail(errors.length > 0 ? errors : ["备份内容不完整。"]);
   }
   const sessionIds = new Set(sessions.map((session) => session.id));
@@ -71,6 +76,8 @@ export function parseBackup(raw: string): ParseResult {
   if (templateIds.size !== templates.length) errors.push("模板里有重复编号。");
   const checkinDates = new Set(checkins.map((item) => item.date));
   if (checkinDates.size !== checkins.length) errors.push("早睡打卡里有重复日期。");
+  const customIds = new Set(customExercises.map((item) => item.id));
+  if (customIds.size !== customExercises.length) errors.push("自定义动作里有重复编号。");
   if (errors.length > 0) return fail(errors);
   return {
     ok: true,
@@ -83,12 +90,13 @@ export function parseBackup(raw: string): ParseResult {
       templates,
       sessions,
       checkins,
+      customExercises,
       active,
     },
   };
 }
 
-function readSettings(value: unknown, errors: string[]): Settings | null {
+function readSettings(value: unknown, errors: string[], custom: readonly Exercise[] = []): Settings | null {
   if (!isRecord(value) || hasBadKey(value)) {
     errors.push("设置格式不正确。");
     return null;
@@ -102,7 +110,7 @@ function readSettings(value: unknown, errors: string[]): Settings | null {
   const dayOverrides = readModeMap(value.dayOverrides, isValidDateString, "单日模式", errors);
   const weekOverrides = readModeMap(value.weekOverrides, (key) => /^\d{4}-W\d{2}$/.test(key), "单周模式", errors);
   const weekFocus = readWeekFocusMap(value.weekFocus, errors);
-  const exercisePrefs = readExercisePrefs(value.exercisePrefs, errors);
+  const exercisePrefs = readExercisePrefs(value.exercisePrefs, errors, custom);
   if (!isMode(value.mode) || !isGoal(value.goal) || !isExperience(value.experience) || !frequency || typeof value.setupDismissed !== "boolean" || !dayOverrides || !weekOverrides || !weekFocus || !exercisePrefs) {
     return null;
   }
@@ -130,7 +138,7 @@ function readTrainingStartedOn(value: unknown): string {
 }
 
 /** 旧备份没有 exercisePrefs 时当作空对象；只接受已知动作和合法数值。 */
-function readExercisePrefs(value: unknown, errors: string[]): ExercisePreferenceMap | null {
+function readExercisePrefs(value: unknown, errors: string[], custom: readonly Exercise[] = []): ExercisePreferenceMap | null {
   if (value == null) return {};
   if (!isRecord(value) || hasBadKey(value) || Object.keys(value).length > 100) {
     errors.push("动作处方设置格式不正确。");
@@ -138,7 +146,7 @@ function readExercisePrefs(value: unknown, errors: string[]): ExercisePreference
   }
   const result: ExercisePreferenceMap = {};
   for (const [id, raw] of Object.entries(value)) {
-    if (!getExercise(id) || !isRecord(raw) || hasBadKey(raw)) {
+    if (!getExercise(id, custom) || !isRecord(raw) || hasBadKey(raw)) {
       errors.push("动作处方里有未知动作或格式错误。");
       return null;
     }
@@ -158,11 +166,111 @@ function readExercisePrefs(value: unknown, errors: string[]): ExercisePreference
         errors.push("动作处方里的单只哑铃重量超出范围。");
         return null;
       }
-      if (getExercise(id)?.equipment === "dumbbell") pref.weightKg = raw.weightKg;
+      if (getExercise(id, custom)?.equipment === "dumbbell") pref.weightKg = raw.weightKg;
     }
     if (Object.keys(pref).length > 0) result[id] = pref;
   }
   return result;
+}
+
+/** 旧备份没有 customExercises 时当作空列表。 */
+function readCustomExercises(value: unknown, errors: string[]): Exercise[] | null {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    errors.push("自定义动作必须是列表。");
+    return null;
+  }
+  if (value.length > MAX_CUSTOM_EXERCISES) {
+    errors.push(`自定义动作超过 ${MAX_CUSTOM_EXERCISES} 个。`);
+    return null;
+  }
+  const exercises: Exercise[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || hasBadKey(item)) {
+      errors.push("有一条自定义动作格式不正确。");
+      return null;
+    }
+    if (typeof item.id !== "string" || !isCustomExerciseId(item.id) || !isId(item.id)) {
+      errors.push("自定义动作编号无效。");
+      return null;
+    }
+    if (typeof item.name !== "string" || item.name.trim().length < 1 || item.name.trim().length > 24) {
+      errors.push("自定义动作名称无效。");
+      return null;
+    }
+    if (!CATEGORIES.has(String(item.category)) || !EQUIPMENT.has(String(item.equipment)) || !EXPERIENCES.has(String(item.level))) {
+      errors.push(`自定义动作「${item.name}」的分类无效。`);
+      return null;
+    }
+    if (typeof item.howTo !== "string" || item.howTo.length < 1 || item.howTo.length > 240) {
+      errors.push(`自定义动作「${item.name}」的说明无效。`);
+      return null;
+    }
+    if (!Array.isArray(item.cues) || !Array.isArray(item.mistakes) || item.cues.length > 6 || item.mistakes.length > 6) {
+      errors.push(`自定义动作「${item.name}」的要点格式无效。`);
+      return null;
+    }
+    if (!item.cues.every((cue) => typeof cue === "string" && cue.length > 0 && cue.length <= 60)) {
+      errors.push(`自定义动作「${item.name}」的要点无效。`);
+      return null;
+    }
+    if (!item.mistakes.every((mistake) => typeof mistake === "string" && mistake.length > 0 && mistake.length <= 60)) {
+      errors.push(`自定义动作「${item.name}」的常见错误无效。`);
+      return null;
+    }
+    if (typeof item.timed !== "boolean" || typeof item.perSide !== "boolean") {
+      errors.push(`自定义动作「${item.name}」缺少计时或单侧标记。`);
+      return null;
+    }
+    const reps = readGoalNumbers(item.reps, 1, 40);
+    const durationSec = readGoalNumbers(item.durationSec, 10, 600);
+    if (!reps || !durationSec) {
+      errors.push(`自定义动作「${item.name}」的次数或时长无效。`);
+      return null;
+    }
+    let parts: MusclePart[] | undefined;
+    if (item.parts != null) {
+      if (!Array.isArray(item.parts) || item.parts.length < 1 || item.parts.length > 3) {
+        errors.push(`自定义动作「${item.name}」的部位无效。`);
+        return null;
+      }
+      if (!item.parts.every((part) => typeof part === "string" && MUSCLE_PARTS.has(part as MusclePart))) {
+        errors.push(`自定义动作「${item.name}」的部位无效。`);
+        return null;
+      }
+      parts = item.parts as MusclePart[];
+    }
+    if (item.caution != null && (typeof item.caution !== "string" || item.caution.length > 80)) {
+      errors.push(`自定义动作「${item.name}」的注意事项无效。`);
+      return null;
+    }
+    exercises.push({
+      id: item.id,
+      name: item.name.trim(),
+      category: item.category as Exercise["category"],
+      equipment: item.equipment as Exercise["equipment"],
+      level: item.level as Exercise["level"],
+      howTo: item.howTo,
+      cues: item.cues as string[],
+      mistakes: item.mistakes as string[],
+      timed: item.timed,
+      perSide: item.perSide,
+      reps,
+      durationSec,
+      caution: typeof item.caution === "string" && item.caution.trim() ? item.caution.trim() : undefined,
+      parts,
+    });
+  }
+  return exercises;
+}
+
+function readGoalNumbers(value: unknown, min: number, max: number): Record<"muscle" | "shape" | "cut", number> | null {
+  if (!isRecord(value) || hasBadKey(value)) return null;
+  const muscle = value.muscle;
+  const shape = value.shape;
+  const cut = value.cut;
+  if (!isInt(muscle, min, max) || !isInt(shape, min, max) || !isInt(cut, min, max)) return null;
+  return { muscle, shape, cut };
 }
 
 /** 旧备份没有 weekFocus 时当作空对象；只接受 ISO 周键和 1-7 的星期键。 */
@@ -236,7 +344,7 @@ function readCheckins(value: unknown, errors: string[]): SleepCheckIn[] | null {
   return checkins;
 }
 
-function readTemplates(value: unknown, errors: string[]): Template[] | null {
+function readTemplates(value: unknown, errors: string[], custom: readonly Exercise[] = []): Template[] | null {
   if (!Array.isArray(value)) {
     errors.push("模板必须是列表。");
     return null;
@@ -247,13 +355,13 @@ function readTemplates(value: unknown, errors: string[]): Template[] | null {
   }
   const templates: Template[] = [];
   for (const item of value) {
-    const template = readTemplate(item, errors);
+    const template = readTemplate(item, errors, custom);
     if (template) templates.push(template);
   }
   return templates.length === value.length ? templates : null;
 }
 
-function readTemplate(value: unknown, errors: string[]): Template | null {
+function readTemplate(value: unknown, errors: string[], custom: readonly Exercise[] = []): Template | null {
   if (!isRecord(value) || hasBadKey(value)) {
     errors.push("有一条模板格式不正确。");
     return null;
@@ -276,7 +384,7 @@ function readTemplate(value: unknown, errors: string[]): Template | null {
   }
   const exercises = [];
   for (const entry of value.exercises) {
-    if (!isRecord(entry) || hasBadKey(entry) || !isId(entry.instanceId) || typeof entry.exerciseId !== "string" || !getExercise(entry.exerciseId)) {
+    if (!isRecord(entry) || hasBadKey(entry) || !isId(entry.instanceId) || typeof entry.exerciseId !== "string" || !getExercise(entry.exerciseId, custom)) {
       errors.push(`模板「${value.name}」包含动作库中没有的动作。`);
       return null;
     }
@@ -284,7 +392,7 @@ function readTemplate(value: unknown, errors: string[]): Template | null {
       errors.push(`模板「${value.name}」的组数或休息无效。`);
       return null;
     }
-    const exercise = getExercise(entry.exerciseId)!;
+    const exercise = getExercise(entry.exerciseId, custom)!;
     if (exercise.timed) {
       if (!isInt(entry.durationSec, 10, 600)) {
         errors.push(`模板「${value.name}」里${exercise.name}的时长无效。`);

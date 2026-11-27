@@ -62,7 +62,7 @@ export function addExerciseToDraft(
   if (draft.mode === "travel" && exercise.equipment === "dumbbell") {
     return { draft, error: "出差版模板不能加入哑铃动作。可以改成居家版或不限器械。" };
   }
-  const planned = prescribe(exercise.id, goal, "some", "assist");
+  const planned = prescribe(exercise.id, goal, "some", "assist", [exercise]);
   return {
     draft: {
       ...draft,
@@ -108,7 +108,7 @@ export function patchDraftExercise(
   };
 }
 
-export function validateDraft(draft: TemplateDraft): string[] {
+export function validateDraft(draft: TemplateDraft, custom: readonly Exercise[] = []): string[] {
   const errors: string[] = [];
   const name = draft.name.trim();
   if (!name) errors.push("请填写模板名称。");
@@ -117,7 +117,7 @@ export function validateDraft(draft: TemplateDraft): string[] {
   if (draft.exercises.length > 12) errors.push("一个模板最多 12 个动作。");
   const seen = new Set<string>();
   draft.exercises.forEach((item, index) => {
-    const exercise = getExercise(item.exerciseId);
+    const exercise = getExercise(item.exerciseId, custom);
     const label = exercise?.name ?? `第 ${index + 1} 个动作`;
     if (!exercise) errors.push(`${label}不在动作库中。`);
     if (seen.has(item.exerciseId)) errors.push(`${label}重复了。`);
@@ -182,6 +182,9 @@ export function templateToDraft(template: Template): TemplateDraft {
   };
 }
 
-export function templateUsesDumbbell(template: { exercises: { exerciseId: string }[] }): boolean {
-  return template.exercises.some((item) => getExercise(item.exerciseId)?.equipment === "dumbbell");
+export function templateUsesDumbbell(
+  template: { exercises: { exerciseId: string }[] },
+  custom: readonly Exercise[] = [],
+): boolean {
+  return template.exercises.some((item) => getExercise(item.exerciseId, custom)?.equipment === "dumbbell");
 }

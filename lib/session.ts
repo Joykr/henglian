@@ -3,6 +3,7 @@ import type {
   ActiveSession,
   CompletedSession,
   DayType,
+  Exercise,
   ExerciseRecord,
   Goal,
   Mode,
@@ -102,8 +103,9 @@ export function exerciseRecord(
   planned: PlannedExercise,
   instanceId: string,
   previous?: { reps?: number; weightKg?: number },
+  custom: readonly Exercise[] = [],
 ): ExerciseRecord {
-  const exercise = getExercise(exerciseId);
+  const exercise = getExercise(exerciseId, custom);
   if (!exercise) throw new Error(`未知动作 ${exerciseId}`);
   const reps = exercise.timed ? undefined : previous?.reps ?? planned.reps;
   const sets: SetRecord[] = Array.from({ length: planned.sets }, (_, index) => ({
@@ -143,7 +145,9 @@ export function createActiveSession(input: {
   templateId?: string;
   exercises: PlannedExercise[];
   history: CompletedSession[];
+  customExercises?: readonly Exercise[];
 }): ActiveSession {
+  const custom = input.customExercises ?? [];
   return {
     id: input.id,
     status: "running",
@@ -162,15 +166,22 @@ export function createActiveSession(input: {
         planned,
         `${input.id}_${index + 1}`,
         lastPerformance(input.history, planned.exerciseId),
+        custom,
       ),
     ),
   };
 }
 
-export function replaceActiveExercise(active: ActiveSession, exerciseIndex: number, exerciseId: string, history: CompletedSession[]): ActiveSession | null {
+export function replaceActiveExercise(
+  active: ActiveSession,
+  exerciseIndex: number,
+  exerciseId: string,
+  history: CompletedSession[],
+  custom: readonly Exercise[] = [],
+): ActiveSession | null {
   const current = active.exercises[exerciseIndex];
-  const nextExercise = getExercise(exerciseId);
-  const previousExercise = getExercise(current?.exerciseId ?? "");
+  const nextExercise = getExercise(exerciseId, custom);
+  const previousExercise = getExercise(current?.exerciseId ?? "", custom);
   if (!current || !nextExercise || !previousExercise) return null;
   if (nextExercise.category !== previousExercise.category || nextExercise.equipment !== previousExercise.equipment) return null;
   const planned: PlannedExercise = {
@@ -181,7 +192,7 @@ export function replaceActiveExercise(active: ActiveSession, exerciseIndex: numb
     restSec: current.restSec,
     role: "assist",
   };
-  const record = exerciseRecord(exerciseId, planned, current.instanceId, lastPerformance(history, exerciseId));
+  const record = exerciseRecord(exerciseId, planned, current.instanceId, lastPerformance(history, exerciseId), custom);
   return { ...active, exercises: active.exercises.map((exercise, index) => (index === exerciseIndex ? record : exercise)) };
 }
 
@@ -287,8 +298,13 @@ export function withSessionClock(session: CompletedSession, which: "start" | "en
   };
 }
 
-export function addHistoryExercise(session: CompletedSession, exerciseId: string, instanceId: string): { session: CompletedSession; error?: string } {
-  const exercise = getExercise(exerciseId);
+export function addHistoryExercise(
+  session: CompletedSession,
+  exerciseId: string,
+  instanceId: string,
+  custom: readonly Exercise[] = [],
+): { session: CompletedSession; error?: string } {
+  const exercise = getExercise(exerciseId, custom);
   if (!exercise) return { session, error: "没有这个动作。" };
   if (session.mode === "travel" && exercise.equipment === "dumbbell") return { session, error: "出差记录不能加入哑铃动作。" };
   if (session.exercises.some((item) => item.exerciseId === exerciseId)) return { session, error: "这个动作已经在这条记录里。" };
@@ -300,7 +316,7 @@ export function addHistoryExercise(session: CompletedSession, exerciseId: string
     durationSec: exercise.timed ? exercise.durationSec.shape : undefined,
     restSec: 60,
     role: "assist",
-  }, instanceId);
+  }, instanceId, undefined, custom);
   record.sets = record.sets.map((set) => ({ ...set, done: false, actualReps: exercise.timed ? undefined : 0, actualSec: exercise.timed ? 0 : undefined }));
   return { session: { ...session, exercises: [...session.exercises, record] } };
 }

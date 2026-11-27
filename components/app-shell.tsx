@@ -63,6 +63,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <div className="min-h-screen bg-background">{children}</div>;
   }
 
+  if (!ready) {
+    return (
+      <div className="cloud-loading flex min-h-screen items-center justify-center px-6" role="status" aria-live="polite" aria-busy="true" aria-label="加载中">
+        <div className="cloud-loading-mark" aria-hidden="true">
+          <span className="cloud-loading-spinner" />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <a className="skip-link" href="#main">跳到主要内容</a>
@@ -89,7 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
           <main id="main" className="px-4 py-6 pb-28 lg:px-8 lg:pb-12">
-            {ready ? children : <p className="text-muted-foreground">读取云端记录…</p>}
+            {children}
           </main>
         </div>
       </div>

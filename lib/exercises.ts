@@ -610,22 +610,41 @@ export const EXERCISES: Exercise[] = [
 
 const byId = new Map(EXERCISES.map((exercise) => [exercise.id, exercise]));
 
-export function getExercise(id: string): Exercise | undefined {
-  return byId.get(id);
+const PART_SEARCH: Record<string, string> = {
+  chest: "胸",
+  back: "背",
+  shoulders: "肩",
+  glutes: "臀",
+  legs: "腿",
+  arms: "手臂",
+  core: "核心",
+};
+
+/** 查内置动作；传入 custom 时也会命中用户录入的动作。 */
+export function getExercise(id: string, custom: readonly Exercise[] = []): Exercise | undefined {
+  return byId.get(id) ?? custom.find((exercise) => exercise.id === id);
 }
 
-export function replacementExercises(id: string): Exercise[] {
-  const current = byId.get(id);
+/** 自定义动作在前，方便挑选器与动作库优先看到自己录入的。 */
+export function allExercises(custom: readonly Exercise[] = []): Exercise[] {
+  return custom.length === 0 ? EXERCISES : [...custom, ...EXERCISES];
+}
+
+export function replacementExercises(id: string, custom: readonly Exercise[] = []): Exercise[] {
+  const current = getExercise(id, custom);
   if (!current) return [];
-  return EXERCISES.filter((exercise) => exercise.id !== id && exercise.category === current.category && exercise.equipment === current.equipment);
+  return allExercises(custom).filter(
+    (exercise) => exercise.id !== id && exercise.category === current.category && exercise.equipment === current.equipment,
+  );
 }
 
-export function exercisesByCategory(category: Category): Exercise[] {
-  return EXERCISES.filter((exercise) => exercise.category === category);
+export function exercisesByCategory(category: Category, custom: readonly Exercise[] = []): Exercise[] {
+  return allExercises(custom).filter((exercise) => exercise.category === category);
 }
 
 export function searchText(exercise: Exercise): string {
-  return [exercise.name, exercise.howTo, exercise.cues.join(" "), exercise.mistakes.join(" "), CATEGORY_LABEL[exercise.category]]
+  const partText = (exercise.parts ?? []).map((part) => PART_SEARCH[part] ?? part).join(" ");
+  return [exercise.name, exercise.howTo, exercise.cues.join(" "), exercise.mistakes.join(" "), CATEGORY_LABEL[exercise.category], partText]
     .join(" ")
     .toLowerCase();
 }

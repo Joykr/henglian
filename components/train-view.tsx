@@ -24,6 +24,7 @@ export function TrainView() {
   const router = useRouter();
   const { state, dispatch } = useStore();
   const active = state.active;
+  const customExercises = state.customExercises ?? [];
   const [now, setNow] = useState(() => Date.now());
   const [openId, setOpenId] = useState<string | null>(null);
   const [finishOpen, setFinishOpen] = useState(false);
@@ -129,8 +130,9 @@ export function TrainView() {
                 <ExercisePicker
                   testId={`train-picker-${exerciseIndex}`}
                   modeLimit={active.mode === "travel" ? "travel" : "any"}
+                  customExercises={customExercises}
                   addedIds={[exercise.exerciseId]}
-                  eligible={(item) => replacementExercises(exercise.exerciseId).some((candidate) => candidate.id === item.id)}
+                  eligible={(item) => replacementExercises(exercise.exerciseId, customExercises).some((candidate) => candidate.id === item.id)}
                   onAdd={(item) => dispatch({ type: "replace-exercise", exerciseIndex, exerciseId: item.id })}
                 />
               </div>

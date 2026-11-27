@@ -9,7 +9,7 @@ import {
 import { datesInIsoWeek, formatLocalDate, isoWeekKey, weekdayMon1 } from "@/lib/dates";
 import { getExercise } from "@/lib/exercises";
 import { resolveMode } from "@/lib/mode";
-import type { CompletedSession, DayType, ExercisePreferenceMap, Experience, Frequency, Goal, Mode, PlannedExercise, Settings } from "@/lib/types";
+import type { CompletedSession, DayType, Exercise, ExercisePreferenceMap, Experience, Frequency, Goal, Mode, PlannedExercise, Settings } from "@/lib/types";
 
 interface Slot {
   weekday: number;
@@ -138,9 +138,10 @@ export function prescribe(
   goal: Goal,
   experience: Experience,
   role: "main" | "assist",
+  custom: readonly Exercise[] = [],
 ): PlannedExercise {
   void role;
-  const exercise = getExercise(exerciseId);
+  const exercise = getExercise(exerciseId, custom);
   if (!exercise) throw new Error(`未知动作 ${exerciseId}`);
   const sets = goal === "shape" && experience === "new" ? 3 : 4;
   const restSec = goal === "muscle" ? 90 : goal === "shape" ? 60 : 45;
@@ -155,22 +156,26 @@ export function prescribe(
 }
 
 /** 把用户保存的动作处方覆盖到推荐计划上。单只重量只对哑铃动作生效。 */
-export function withExercisePrefs(exercises: PlannedExercise[], prefs?: ExercisePreferenceMap): PlannedExercise[] {
+export function withExercisePrefs(
+  exercises: PlannedExercise[],
+  prefs?: ExercisePreferenceMap,
+  custom: readonly Exercise[] = [],
+): PlannedExercise[] {
   if (!prefs || Object.keys(prefs).length === 0) return exercises;
   return exercises.map((item) => {
     const pref = prefs[item.exerciseId];
     if (!pref) return item;
     const next: PlannedExercise = { ...item };
     if (pref.sets != null) next.sets = pref.sets;
-    if (pref.weightKg != null && getExercise(item.exerciseId)?.equipment === "dumbbell") next.weightKg = pref.weightKg;
+    if (pref.weightKg != null && getExercise(item.exerciseId, custom)?.equipment === "dumbbell") next.weightKg = pref.weightKg;
     return next;
   });
 }
 
-export function estimateMinutes(exercises: PlannedExercise[]): number {
+export function estimateMinutes(exercises: PlannedExercise[], custom: readonly Exercise[] = []): number {
   let seconds = 0;
   for (const item of exercises) {
-    const exercise = getExercise(item.exerciseId);
+    const exercise = getExercise(item.exerciseId, custom);
     const sides = exercise?.perSide ? 2 : 1;
     const work = (item.durationSec ?? (item.reps ?? 10) * 3) * sides;
     seconds += item.sets * work + Math.max(0, item.sets - 1) * item.restSec + 40;

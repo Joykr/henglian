@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { SettingsDialog } from "@/components/settings-dialog";
-import { BackupIcon, SwapIcon } from "@/components/pictograms";
+import { BackupIcon, EditIcon, MoonIcon, SettingsIcon, SwapIcon, TrashIcon } from "@/components/pictograms";
+import { ModeIcon } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useStore } from "@/components/store";
@@ -29,6 +30,7 @@ export function DataView() {
   const resolved = resolveMode(settings, new Date());
   const realCount = state.sessions.filter((session) => !session.isSample).length;
   const sampleCount = state.sessions.length - realCount;
+  const customCount = state.customExercises?.length ?? 0;
   const email = user?.email ?? "未登录";
   const initial = (user?.email?.[0] ?? "衡").toUpperCase();
 
@@ -63,121 +65,218 @@ export function DataView() {
   }
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-5">
-      <header>
-        <h1 className="text-3xl tracking-tight">我的</h1>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">账号、训练偏好和备份都在这里。</p>
-      </header>
-
-      <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <div className="flex items-center gap-3">
+    <div className="mx-auto flex max-w-3xl flex-col gap-5 pb-8">
+      <header className="mine-hero soft-card rounded-3xl px-5 py-5 sm:px-6">
+        <div className="flex items-start gap-4">
           <div
             aria-hidden="true"
-            className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-lg font-medium text-primary-foreground"
+            className="mine-avatar flex size-14 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold text-primary-foreground"
           >
             {initial}
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm text-muted-foreground">当前账号</p>
-            <p className="truncate font-medium">{email}</p>
+          <div className="min-w-0 flex-1 pt-0.5">
+            <h1 className="font-heading text-[1.85rem] font-semibold leading-none tracking-[-0.02em] sm:text-[2.1rem]">我的</h1>
+            <p className="mt-2 truncate text-[13px] text-muted-foreground" title={email}>{email}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="mine-chip">
+                <ModeIcon mode={resolved.mode} className="size-3.5" />
+                {MODE_LABEL[resolved.mode]}
+              </span>
+              <span className="mine-chip">
+                <SettingsIcon className="size-3.5" />
+                {GOAL_LABEL[settings.goal]}
+              </span>
+              {state.active ? <span className="mine-chip mine-chip-live">训练进行中</span> : null}
+            </div>
           </div>
+          <button
+            type="button"
+            className="mine-ghost-btn shrink-0"
+            disabled={signingOut || !user}
+            onClick={() => {
+              setSigningOut(true);
+              void signOut()
+                .then(() => {
+                  window.location.assign("/login");
+                })
+                .finally(() => setSigningOut(false));
+            }}
+          >
+            {signingOut ? "退出中…" : "退出"}
+          </button>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-4 h-10"
-          disabled={signingOut || !user}
-          onClick={() => {
-            setSigningOut(true);
-            void signOut()
-              .then(() => {
-                window.location.assign("/login");
-              })
-              .finally(() => setSigningOut(false));
-          }}
-        >
-          {signingOut ? "退出中…" : "退出登录"}
-        </Button>
-      </section>
+      </header>
 
-      <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
+      <section className="soft-card rounded-3xl px-5 py-5 sm:px-6" aria-labelledby="mine-pref-title">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="font-medium">我的训练偏好</h2>
-            <p className="mt-1 text-sm text-muted-foreground">影响之后的计划建议，不会改已有记录。</p>
+            <h2 id="mine-pref-title" className="font-heading text-lg font-semibold tracking-tight">训练偏好</h2>
+            <p className="mt-1 text-[12px] text-muted-foreground">只影响之后的建议，不改已有记录</p>
           </div>
-          <Button type="button" variant="outline" className="h-9 shrink-0" onClick={() => setSettingsOpen(true)}>
+          <button type="button" className="mine-action-btn" onClick={() => setSettingsOpen(true)}>
+            <EditIcon className="size-3.5" />
             修改
-          </Button>
+          </button>
         </div>
-        <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+        <dl className="mine-pref-grid mt-4">
           <Preference label="目标" value={GOAL_LABEL[settings.goal]} />
           <Preference label="经验" value={EXPERIENCE_LABEL[settings.experience]} />
-          <Preference label="每周次数" value={FREQUENCY_LABEL[settings.frequency]} />
-          <Preference label="当前模式" value={MODE_LABEL[resolved.mode]} />
-          <Preference label="早睡目标" value={settings.sleepTarget || "未设置"} />
-          <Preference label="训练起点" value={settings.trainingStartedOn || "未设置"} />
+          <Preference label="每周" value={FREQUENCY_LABEL[settings.frequency]} />
+          <Preference label="模式" value={MODE_LABEL[resolved.mode]} />
+          <Preference label="早睡" value={settings.sleepTarget || "未设"} icon={<MoonIcon className="size-3.5" />} />
+          <Preference label="起点" value={settings.trainingStartedOn || "未设"} />
         </dl>
       </section>
 
-      <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <h2 className="font-medium">我的训练概览</h2>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <Stat n={realCount} label="已完成训练" />
-          <Stat n={state.templates.length} label="我的模板" />
-          <Stat n={state.checkins.length} label="早睡打卡" />
-          <Stat n={state.active ? 1 : 0} label="进行中" />
+      <section className="soft-card rounded-3xl px-5 py-5 sm:px-6" aria-labelledby="mine-stats-title">
+        <h2 id="mine-stats-title" className="font-heading text-lg font-semibold tracking-tight">训练概览</h2>
+        <div className="mine-stats mt-4">
+          <Stat n={realCount} label="已练" />
+          <Stat n={state.templates.length} label="模板" />
+          <Stat n={customCount} label="自建动作" />
+          <Stat n={state.checkins.length} label="早睡" />
         </div>
       </section>
 
-      <details className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <summary className="cursor-pointer font-medium">备份与导入</summary>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{STORAGE_NOTICE}</p>
-        <div className="mt-4 space-y-4">
-          <div>
-            <p className="text-sm text-muted-foreground">把当前账号的训练记录导出到本机。</p>
-            <Button type="button" className="mt-3 h-10" onClick={exportJson}><BackupIcon />导出 JSON</Button>
+      <details className="mine-panel soft-card rounded-3xl px-5 py-4 sm:px-6">
+        <summary className="mine-summary">
+          <span className="inline-flex items-center gap-2">
+            <BackupIcon className="size-4 text-primary" />
+            备份与导入
+          </span>
+        </summary>
+        <div className="mt-3 space-y-4 border-t border-foreground/[0.06] pt-4">
+          <p className="text-[12px] leading-relaxed text-muted-foreground">{STORAGE_NOTICE}</p>
+          <div className="mine-tool-row">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">导出到本机</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">日常仍以云端为准，导出作额外备份</p>
+            </div>
+            <Button type="button" className="h-9 shrink-0" onClick={exportJson}>
+              <BackupIcon />
+              导出 JSON
+            </Button>
           </div>
           <div>
-            <p className="text-sm text-muted-foreground">导入本应用导出的 JSON。合并不覆盖同编号记录；替换会覆盖云端当前数据。</p>
-            <label className="mt-3 block text-sm" htmlFor="backup-file">选择备份文件
-              <input id="backup-file" className="mt-2 block w-full text-sm" type="file" accept="application/json,.json" onChange={(event) => void onFile(event.target.files?.[0])} />
+            <p className="text-sm font-medium">从备份导入</p>
+            <p className="mt-0.5 text-[12px] text-muted-foreground">合并不覆盖同编号；替换会覆盖云端当前数据</p>
+            <label className="mine-file mt-3 block" htmlFor="backup-file">
+              <span className="mine-file-btn">选择 JSON 文件</span>
+              <input
+                id="backup-file"
+                className="sr-only"
+                type="file"
+                accept="application/json,.json"
+                onChange={(event) => void onFile(event.target.files?.[0])}
+              />
             </label>
-            {errors.length > 0 ? <ul role="alert" className="mt-3 space-y-1 text-sm text-destructive">{errors.map((error) => <li key={error}>{error}</li>)}</ul> : null}
+            {errors.length > 0 ? (
+              <ul role="alert" className="mt-3 space-y-1 text-xs text-destructive">
+                {errors.map((error) => <li key={error}>{error}</li>)}
+              </ul>
+            ) : null}
             {backup ? (
-              <div className="mt-3 space-y-3">
-                <p className="text-sm">备份：{backup.templates.length} 模板 · {backup.sessions.length} 记录（示例 {backup.sessions.filter((session) => session.isSample).length}）{backup.active ? " · 进行中" : ""}</p>
+              <div className="mine-backup-preview mt-3 space-y-3 rounded-2xl px-3.5 py-3">
+                <p className="text-[13px]">
+                  <span className="font-digit tabular-nums text-primary">{backup.templates.length}</span>
+                  <span className="text-muted-foreground"> 模板 · </span>
+                  <span className="font-digit tabular-nums text-primary">{backup.sessions.length}</span>
+                  <span className="text-muted-foreground"> 记录</span>
+                  {backup.sessions.some((session) => session.isSample) ? (
+                    <span className="text-muted-foreground">（含示例 {backup.sessions.filter((session) => session.isSample).length}）</span>
+                  ) : null}
+                  {(backup.customExercises?.length ?? 0) > 0 ? (
+                    <span className="text-muted-foreground"> · 自建 {backup.customExercises.length}</span>
+                  ) : null}
+                  {backup.active ? <span className="text-muted-foreground"> · 进行中</span> : null}
+                </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button type="button" onClick={() => { dispatch({ type: "import-merge", backup }); setMessage("已合并。编号相同的记录没有重复写入。"); setBackup(null); }}>合并</Button>
-                  <Button type="button" variant="destructive" onClick={() => setReplaceOpen(true)}><SwapIcon />替换云端</Button>
+                  <Button
+                    type="button"
+                    className="h-9"
+                    onClick={() => {
+                      dispatch({ type: "import-merge", backup });
+                      setMessage("已合并。编号相同的记录没有重复写入。");
+                      setBackup(null);
+                    }}
+                  >
+                    合并
+                  </Button>
+                  <Button type="button" variant="destructive" className="h-9" onClick={() => setReplaceOpen(true)}>
+                    <SwapIcon />
+                    替换云端
+                  </Button>
                 </div>
               </div>
             ) : null}
           </div>
-          {message ? <p className="text-sm" role="status">{message}</p> : null}
+          {message ? <p className="text-[12px] text-primary" role="status">{message}</p> : null}
         </div>
       </details>
 
-      <details className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <summary className="cursor-pointer font-medium">示例与其他</summary>
-        <div className="mt-3 space-y-4">
-          <div>
-            <p className="text-sm text-muted-foreground">3 天居家示例，和真实记录分开，可随时清除。</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button type="button" variant="outline" onClick={() => { dispatch({ type: "load-sample", today: formatLocalDate(new Date()) }); setMessage("已载入示例。它们和真实记录是分开的。"); }}>载入示例</Button>
-              <Button type="button" variant="ghost" disabled={sampleCount === 0} onClick={() => { dispatch({ type: "clear-sample" }); setMessage("已清除示例，真实记录还在。"); }}>清除示例</Button>
+      <details className="mine-panel soft-card rounded-3xl px-5 py-4 sm:px-6">
+        <summary className="mine-summary">示例与安装</summary>
+        <div className="mt-3 space-y-4 border-t border-foreground/[0.06] pt-4">
+          <div className="mine-tool-row">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium">示例数据</p>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">3 天居家示例，与真实记录分开</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9"
+                onClick={() => {
+                  dispatch({ type: "load-sample", today: formatLocalDate(new Date()) });
+                  setMessage("已载入示例。它们和真实记录是分开的。");
+                }}
+              >
+                载入
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-9"
+                disabled={sampleCount === 0}
+                onClick={() => {
+                  dispatch({ type: "clear-sample" });
+                  setMessage("已清除示例，真实记录还在。");
+                }}
+              >
+                清除
+              </Button>
             </div>
           </div>
-          <div>
-            <p className="text-sm text-muted-foreground">生产模式下 Chrome 可安装到程序坞；Safari 支持有限。</p>
-          </div>
+          <p className="text-[12px] leading-relaxed text-muted-foreground">
+            生产模式下 Chrome 可安装到程序坞；Safari 支持有限。
+          </p>
         </div>
       </details>
 
-      <section className="rounded-2xl p-4 ring-1 ring-destructive/30">
-        <h2 className="font-medium">清除我的全部记录</h2>
-        <p className="mt-2 text-sm text-muted-foreground">删除当前账号的设置、模板、进行中的训练和全部记录，并同步到云端。建议先导出。</p>
-        <Button type="button" variant="destructive" className="mt-3" onClick={() => { setConfirmed(false); setClearOpen(true); }}>清除全部</Button>
+      <section className="mine-danger rounded-3xl px-5 py-5 sm:px-6">
+        <div className="flex items-start gap-3">
+          <span className="mine-danger-icon" aria-hidden="true">
+            <TrashIcon className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold">清除全部记录</h2>
+            <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
+              删除当前账号的设置、模板、自建动作、进行中训练和全部记录，并同步到云端。建议先导出。
+            </p>
+            <Button
+              type="button"
+              variant="destructive"
+              className="mt-3 h-9"
+              onClick={() => {
+                setConfirmed(false);
+                setClearOpen(true);
+              }}
+            >
+              清除全部
+            </Button>
+          </div>
+        </div>
       </section>
 
       <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
@@ -190,7 +289,17 @@ export function DataView() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { if (backup) dispatch({ type: "import-replace", backup }); setBackup(null); setReplaceOpen(false); setMessage("已用备份替换云端数据。"); }}>确认替换</AlertDialogAction>
+            <AlertDialogAction
+              variant="destructive"
+              onClick={() => {
+                if (backup) dispatch({ type: "import-replace", backup });
+                setBackup(null);
+                setReplaceOpen(false);
+                setMessage("已用备份替换云端数据。");
+              }}
+            >
+              确认替换
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -206,7 +315,18 @@ export function DataView() {
           </label>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={!confirmed} onClick={() => { if (!confirmed) return; dispatch({ type: "clear-all" }); setClearOpen(false); setMessage("已清除云端数据。"); }}>确认清除</AlertDialogAction>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={!confirmed}
+              onClick={() => {
+                if (!confirmed) return;
+                dispatch({ type: "clear-all" });
+                setClearOpen(false);
+                setMessage("已清除云端数据。");
+              }}
+            >
+              确认清除
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -214,20 +334,23 @@ export function DataView() {
   );
 }
 
-function Preference({ label, value }: { label: string; value: string }) {
+function Preference({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) {
   return (
-    <div className="rounded-xl bg-background px-3 py-2 ring-1 ring-foreground/10">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-sm font-medium">{value}</dd>
+    <div className="mine-pref">
+      <dt className="inline-flex items-center gap-1 text-[10px] font-medium tracking-[0.08em] text-muted-foreground">
+        {icon}
+        {label}
+      </dt>
+      <dd className="mt-1 truncate text-[13px] font-medium leading-snug">{value}</dd>
     </div>
   );
 }
 
 function Stat({ n, label }: { n: number; label: string }) {
   return (
-    <div className="rounded-xl bg-background px-3 py-2 ring-1 ring-foreground/10">
-      <p className="font-heading text-2xl tabular-nums">{n}</p>
-      <p className="text-xs text-muted-foreground">{label}</p>
+    <div className="mine-stat">
+      <p className="font-digit text-[1.65rem] font-semibold leading-none tabular-nums text-primary">{n}</p>
+      <p className="mt-1.5 text-[11px] text-muted-foreground">{label}</p>
     </div>
   );
 }

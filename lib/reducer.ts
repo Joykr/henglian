@@ -1,4 +1,5 @@
 import { DEFAULT_SLEEP_TARGET, validateCheckin } from "@/lib/checkins";
+import { buildCustomExercise, isCustomExerciseId, MAX_CUSTOM_EXERCISES, validateCustomInput, type CustomExerciseInput } from "@/lib/custom-exercises";
 import { parseLocalDate } from "@/lib/dates";
 import { getExercise } from "@/lib/exercises";
 import { clearTemporaryMode, setDayMode, setDefaultMode, setWeekMode } from "@/lib/mode";
@@ -6,7 +7,7 @@ import { buildSampleSessions } from "@/lib/sample";
 import { patchSet, pauseSession, replaceActiveExercise, resumeSession, toCompleted, validateCompletedEdit, type SetPatch } from "@/lib/session";
 import { templateToDraft, validateDraft } from "@/lib/templates";
 import { backupToState } from "@/lib/transfer";
-import type { ActiveSession, AppState, BackupFile, CompletedSession, ExercisePreference, ExercisePreferenceMap, Experience, Frequency, Goal, Mode, SleepCheckIn, Template, WeekFocusChoice, WeekFocusMap } from "@/lib/types";
+import type { ActiveSession, AppState, BackupFile, CompletedSession, Exercise, ExercisePreference, ExercisePreferenceMap, Experience, Frequency, Goal, Mode, SleepCheckIn, Template, WeekFocusChoice, WeekFocusMap } from "@/lib/types";
 
 const WEEK_FOCUS_CHOICES = new Set<WeekFocusChoice>(["chest", "back", "shoulders", "glutes", "legs", "arms", "core", "conditioning", "rest"]);
 const PREF_RANGES: Record<Exclude<keyof ExercisePreference, "weightKg">, [number, number]> = {
@@ -17,8 +18,8 @@ function isWeekFocusChoice(value: unknown): value is WeekFocusChoice {
   return typeof value === "string" && WEEK_FOCUS_CHOICES.has(value as WeekFocusChoice);
 }
 
-function validPreference(id: string, patch: ExercisePreference): boolean {
-  const exercise = getExercise(id);
+function validPreference(id: string, patch: ExercisePreference, custom: readonly Exercise[] = []): boolean {
+  const exercise = getExercise(id, custom);
   if (!exercise) return false;
   for (const key of Object.keys(patch) as (keyof ExercisePreference)[]) {
     const value = patch[key];
@@ -50,6 +51,8 @@ export type Action =
   | { type: "replace-exercise"; exerciseIndex: number; exerciseId: string }
   | { type: "save-template"; template: Template }
   | { type: "delete-template"; id: string }
+  | { type: "save-custom-exercise"; input: CustomExerciseInput }
+  | { type: "delete-custom-exercise"; id: string }
   | { type: "start"; session: ActiveSession }
   | { type: "pause" }
   | { type: "resume" }
@@ -87,6 +90,7 @@ export function initialState(nowIso = "1970-01-01T00:00:00.000Z"): AppState {
     templates: [],
     sessions: [],
     checkins: [],
+    customExercises: [],
     active: null,
   };
 }
@@ -137,7 +141,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
       return stamp({ ...state, settings: { ...state.settings, weekFocus: nextMap } }, nowIso);
     }
     case "patch-exercise-pref": {
-      if (!validPreference(action.exerciseId, action.patch)) return state;
+      if (!validPreference(action.exerciseId, action.patch, state.customExercises)) return state;
       const nextMap: ExercisePreferenceMap = { ...state.settings.exercisePrefs };
       const next: ExercisePreference = { ...(nextMap[action.exerciseId] ?? {}) };
       for (const key of Object.keys(action.patch) as (keyof ExercisePreference)[]) {
@@ -164,7 +168,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
     case "delete-checkin":
       return stamp({ ...state, checkins: state.checkins.filter((item) => item.id !== action.id) }, nowIso);
     case "save-template": {
-      if (validateDraft(templateToDraft(action.template)).length > 0) return state;
+      if (validateDraft(templateToDraft(action.template), state.customExercises).length > 0) return state;
       const exists = state.templates.some((template) => template.id === action.template.id);
       const templates = exists
         ? state.templates.map((template) => (template.id === action.template.id ? action.template : template))
@@ -173,6 +177,27 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
     }
     case "delete-template":
       return stamp({ ...state, templates: state.templates.filter((template) => template.id !== action.id) }, nowIso);
+    case "save-custom-exercise": {
+      const others = state.customExercises.filter((item) => item.id !== action.input.id);
+      if (validateCustomInput(action.input, others).length > 0) return state;
+      const exercise = buildCustomExercise(action.input);
+      if (!isCustomExerciseId(exercise.id)) return state;
+      if (!action.input.id && state.customExercises.length >= MAX_CUSTOM_EXERCISES) return state;
+      const customExercises = action.input.id
+        ? state.customExercises.map((item) => (item.id === exercise.id ? exercise : item))
+        : [...state.customExercises, exercise];
+      return stamp({ ...state, customExercises }, nowIso);
+    }
+    case "delete-custom-exercise": {
+      if (!isCustomExerciseId(action.id)) return state;
+      if (!state.customExercises.some((item) => item.id === action.id)) return state;
+      if (state.templates.some((template) => template.exercises.some((item) => item.exerciseId === action.id))) return state;
+      if (state.active?.exercises.some((item) => item.exerciseId === action.id)) return state;
+      const customExercises = state.customExercises.filter((item) => item.id !== action.id);
+      const nextPrefs = { ...state.settings.exercisePrefs };
+      delete nextPrefs[action.id];
+      return stamp({ ...state, customExercises, settings: { ...state.settings, exercisePrefs: nextPrefs } }, nowIso);
+    }
     case "start":
       if (state.active) return state;
       if (state.sessions.some((session) => session.id === action.session.id)) return state;
@@ -188,7 +213,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
       return stamp({ ...state, active: patchSet(state.active, action.exerciseIndex, action.setIndex, action.patch) }, nowIso);
     case "replace-exercise": {
       if (!state.active) return state;
-      const replaced = replaceActiveExercise(state.active, action.exerciseIndex, action.exerciseId, state.sessions);
+      const replaced = replaceActiveExercise(state.active, action.exerciseIndex, action.exerciseId, state.sessions, state.customExercises);
       if (!replaced) return state;
       return stamp({ ...state, active: replaced }, nowIso);
     }
@@ -236,12 +261,17 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
       const templates = [...state.templates, ...action.backup.templates.filter((template) => !templateIds.has(template.id))];
       const checkinDates = new Set(state.checkins.map((item) => item.date));
       const checkins = [...state.checkins, ...action.backup.checkins.filter((item) => !checkinDates.has(item.date))];
+      const customIds = new Set(state.customExercises.map((item) => item.id));
+      const customExercises = [
+        ...state.customExercises,
+        ...(action.backup.customExercises ?? []).filter((item) => !customIds.has(item.id)),
+      ].slice(0, MAX_CUSTOM_EXERCISES);
       const importedActive = action.backup.active;
       const active =
         state.active || !importedActive || sessions.some((session) => session.id === importedActive.id)
           ? state.active
           : importedActive;
-      return stamp({ ...state, sessions, templates, checkins, active }, nowIso);
+      return stamp({ ...state, sessions, templates, checkins, customExercises, active }, nowIso);
     }
     case "import-replace": {
       const replaced = backupToState(action.backup);

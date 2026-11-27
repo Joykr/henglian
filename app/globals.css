@@ -910,6 +910,475 @@
   background: transparent;
 }
 
+.font-digit {
+  font-family: var(--font-digit), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+
+/* 动作库：筛选坞 + 卡片层级 */
+.lib-hero {
+  background:
+    radial-gradient(ellipse 70% 80% at 100% 0%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 55%),
+    var(--card);
+}
+
+.lib-filters {
+  background: color-mix(in oklch, var(--card) 88%, transparent);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  box-shadow:
+    0 1px 2px color-mix(in oklch, var(--foreground) 4%, transparent),
+    0 10px 28px -18px color-mix(in oklch, var(--foreground) 22%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 4%, transparent);
+}
+
+.lib-equip {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--muted) 55%, var(--card));
+}
+
+.lib-card[data-open="true"] {
+  box-shadow:
+    0 1px 2px color-mix(in oklch, var(--foreground) 4%, transparent),
+    0 14px 36px -18px color-mix(in oklch, var(--primary) 35%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 12%, transparent);
+}
+
+.lib-thumb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.25rem;
+  height: 4.75rem;
+  border-radius: 1rem;
+  background:
+    linear-gradient(160deg, color-mix(in oklch, var(--primary) 8%, transparent), transparent 70%),
+    color-mix(in oklch, var(--muted) 40%, var(--card));
+}
+
+.lib-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  color: color-mix(in oklch, var(--foreground) 72%, transparent);
+  background: color-mix(in oklch, var(--muted) 55%, transparent);
+}
+
+.lib-tag-muted {
+  color: var(--muted-foreground);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.lib-tag-custom {
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+}
+
+.lib-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  color: color-mix(in oklch, var(--foreground) 55%, transparent);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.lib-icon-btn:hover {
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+}
+.lib-icon-btn.is-active {
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
+}
+
+.lib-add-btn {
+  display: inline-flex;
+  height: 2rem;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0 0.7rem;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 9%, transparent);
+  transition: background-color 160ms ease, transform 120ms ease;
+}
+.lib-add-btn:hover {
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+}
+.lib-add-btn:active {
+  transform: scale(0.96);
+}
+
+.lib-detail {
+  background: color-mix(in oklch, var(--muted) 28%, var(--card));
+}
+
+@media (max-width: 639px) {
+  .lib-add-btn {
+    width: 2rem;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* 我的：身份顶栏 + 偏好摘要 + 数字概览 */
+.mine-hero {
+  background:
+    radial-gradient(ellipse 65% 90% at 0% 0%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 55%),
+    radial-gradient(ellipse 50% 60% at 100% 100%, color-mix(in oklch, var(--primary) 7%, transparent), transparent 50%),
+    var(--card);
+}
+
+.mine-avatar {
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklch, var(--primary) 92%, white),
+    color-mix(in oklch, var(--primary) 78%, oklch(0.55 0.1 160))
+  );
+  box-shadow:
+    0 8px 20px -10px color-mix(in oklch, var(--primary) 55%, transparent),
+    inset 0 1px 0 color-mix(in oklch, white 22%, transparent);
+}
+
+.mine-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 11px;
+  font-weight: 550;
+  color: color-mix(in oklch, var(--foreground) 72%, transparent);
+  background: color-mix(in oklch, var(--muted) 50%, transparent);
+}
+
+.mine-chip-live {
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+}
+
+.mine-ghost-btn {
+  height: 2rem;
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  font-size: 11px;
+  font-weight: 550;
+  color: color-mix(in oklch, var(--foreground) 55%, transparent);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.mine-ghost-btn:hover:not(:disabled) {
+  color: var(--foreground);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+.mine-ghost-btn:disabled {
+  opacity: 0.4;
+}
+
+.mine-action-btn {
+  display: inline-flex;
+  height: 2rem;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 9%, transparent);
+  transition: background-color 160ms ease;
+}
+.mine-action-btn:hover {
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+}
+
+.mine-pref-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+@media (min-width: 640px) {
+  .mine-pref-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.mine-pref {
+  border-radius: 1rem;
+  padding: 0.7rem 0.8rem;
+  background: color-mix(in oklch, var(--muted) 35%, var(--card));
+}
+
+.mine-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+.mine-stat {
+  text-align: center;
+  border-radius: 1.1rem;
+  padding: 0.85rem 0.35rem;
+  background: color-mix(in oklch, var(--muted) 28%, var(--card));
+}
+
+.mine-panel summary {
+  list-style: none;
+}
+.mine-panel summary::-webkit-details-marker {
+  display: none;
+}
+.mine-summary {
+  display: flex;
+  cursor: pointer;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.mine-summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 1.5px solid color-mix(in oklch, var(--foreground) 35%, transparent);
+  border-bottom: 1.5px solid color-mix(in oklch, var(--foreground) 35%, transparent);
+  transform: rotate(45deg);
+  transition: transform 160ms ease;
+}
+.mine-panel[open] > .mine-summary::after {
+  transform: rotate(-135deg);
+  margin-top: 0.25rem;
+}
+
+.mine-tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mine-file-btn {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0 0.9rem;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--foreground);
+  background: color-mix(in oklch, var(--muted) 55%, var(--card));
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+.mine-file-btn:hover {
+  background: color-mix(in oklch, var(--muted) 75%, var(--card));
+}
+
+.mine-backup-preview {
+  background: color-mix(in oklch, var(--primary) 5%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 10%, transparent);
+}
+
+.mine-danger {
+  background: color-mix(in oklch, var(--destructive) 4%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--destructive) 14%, transparent);
+}
+.mine-danger-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.75rem;
+  color: var(--destructive);
+  background: color-mix(in oklch, var(--destructive) 10%, transparent);
+}
+
+/* 训练设置弹层 */
+.settings-dialog {
+  background: var(--card);
+  border-radius: 1.35rem;
+  box-shadow:
+    0 1px 2px color-mix(in oklch, var(--foreground) 4%, transparent),
+    0 24px 48px -24px color-mix(in oklch, var(--foreground) 28%, transparent);
+}
+.settings-dialog-head {
+  background:
+    radial-gradient(ellipse 80% 120% at 100% 0%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 55%),
+    transparent;
+}
+.settings-dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-top: 1px solid color-mix(in oklch, var(--foreground) 6%, transparent);
+  background: color-mix(in oklch, var(--muted) 22%, var(--card));
+}
+.settings-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.settings-legend {
+  margin-bottom: 0.55rem;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in oklch, var(--foreground) 82%, transparent);
+}
+.settings-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.settings-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  cursor: pointer;
+  border-radius: 1rem;
+  padding: 0.75rem 0.55rem;
+  text-align: center;
+  background: color-mix(in oklch, var(--muted) 40%, var(--card));
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 120ms ease;
+}
+.settings-choice:hover {
+  background: color-mix(in oklch, var(--muted) 58%, var(--card));
+}
+.settings-choice:active {
+  transform: scale(0.98);
+}
+.settings-choice[data-active="true"] {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: 0 6px 16px -8px color-mix(in oklch, var(--primary) 65%, transparent);
+}
+.settings-choice-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.settings-choice-blurb {
+  font-size: 10px;
+  line-height: 1.35;
+  opacity: 0.72;
+}
+.settings-choice[data-active="true"] .settings-choice-blurb {
+  opacity: 0.88;
+}
+.settings-hint {
+  margin-top: 0.65rem;
+  border-radius: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  font-size: 11px;
+  line-height: 1.55;
+  color: color-mix(in oklch, var(--foreground) 62%, transparent);
+  background: color-mix(in oklch, var(--muted) 32%, transparent);
+}
+.settings-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1.1rem;
+  background: color-mix(in oklch, var(--muted) 55%, var(--card));
+}
+.settings-seg-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 0.9rem;
+  padding: 0.7rem 0.35rem;
+  color: var(--muted-foreground);
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.settings-seg-item[data-active="true"] {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 1px 3px color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+.settings-date {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.15rem 0.15rem 0.15rem 0.85rem;
+  background: color-mix(in oklch, var(--muted) 45%, var(--card));
+}
+.settings-date input {
+  height: 2.15rem;
+  border: 0;
+  background: transparent;
+  padding-right: 0.65rem;
+  font-family: var(--font-digit), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  outline: none;
+}
+@media (max-width: 420px) {
+  .settings-choice-grid {
+    grid-template-columns: 1fr;
+  }
+  .settings-choice {
+    text-align: left;
+    padding-inline: 0.9rem;
+  }
+}
+
+/* 云端读取：全屏居中 loading */
+.cloud-loading {
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 35%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 60%),
+    var(--background);
+}
+.cloud-loading-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+}
+.cloud-loading-spinner {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 9999px;
+  border: 2.5px solid color-mix(in oklch, var(--primary) 18%, transparent);
+  border-top-color: var(--primary);
+  animation: cloud-spin 0.85s linear infinite;
+}
+@keyframes cloud-spin {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cloud-loading-spinner {
+    animation: none;
+    border-top-color: color-mix(in oklch, var(--primary) 45%, transparent);
+    opacity: 0.85;
+  }
+}
+
 .skip-link {
   position: absolute;
   left: 1rem;

@@ -12,6 +12,8 @@ export type Category = "chest" | "back" | "shoulders" | "arms" | "legs" | "core"
 export type Equipment = "bodyweight" | "dumbbell";
 export type DayType = "push" | "pull" | "legs" | "core" | "recovery" | "custom";
 export type ModeSource = "day" | "week" | "default";
+/** 动作部位标签；臀归入腿类目，但筛选时单独出现。 */
+export type MusclePart = "chest" | "back" | "shoulders" | "glutes" | "legs" | "arms" | "core";
 
 /** 单周自定义：按 ISO 周保存，每天可选具体部位、恢复，或留空用默认推荐。 */
 export type WeekFocusChoice = "chest" | "back" | "shoulders" | "glutes" | "legs" | "arms" | "core" | "conditioning" | "rest";
@@ -64,6 +66,8 @@ export interface Exercise {
   durationSec: Record<Goal, number>;
   caution?: string;
   level: Experience;
+  /** 自定义动作的部位；内置动作不设，筛选走内置映射。 */
+  parts?: MusclePart[];
 }
 
 export interface PlannedExercise {
@@ -174,6 +178,7 @@ export interface AppState {
   templates: Template[];
   sessions: CompletedSession[];
   checkins: SleepCheckIn[];
+  customExercises: Exercise[];
   active: ActiveSession | null;
 }
 
@@ -186,5 +191,6 @@ export interface BackupFile {
   templates: Template[];
   sessions: CompletedSession[];
   checkins: SleepCheckIn[];
+  customExercises: Exercise[];
   active: ActiveSession | null;
 }

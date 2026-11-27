@@ -74,7 +74,8 @@ export function TodayView() {
   const shown = recordedRecoveryOnly ? null : (recordedPlan ?? focusPlan ?? dayPlan);
   const displayTitle = shown ? titleWithoutMode(shown.title) : "恢复日";
   const exercises = arranged ?? shown?.exercises ?? [];
-  const detailExercise = detailId ? getExercise(detailId) : null;
+  const customExercises = state.customExercises ?? [];
+  const detailExercise = detailId ? getExercise(detailId, customExercises) : null;
   const detailIndex = detailId ? exercises.findIndex((item) => item.exerciseId === detailId) : -1;
   const detailItem = detailIndex >= 0 ? exercises[detailIndex] : null;
   const detailCoaching = detailExercise ? getCoaching(detailExercise.id) : null;
@@ -137,7 +138,7 @@ export function TodayView() {
 
   /** 单只重量：个人设置 > 上次真实记录 > 默认 3 kg。徒手动作不填重量。 */
   function displayWeight(exerciseId: string, weightKg?: number): number | undefined {
-    if (getExercise(exerciseId)?.equipment !== "dumbbell") return undefined;
+    if (getExercise(exerciseId, customExercises)?.equipment !== "dumbbell") return undefined;
     return weightKg ?? lastWeight(state.sessions, exerciseId) ?? DEFAULT_DUMBBELL_KG;
   }
 
@@ -161,6 +162,7 @@ export function TodayView() {
       name: target.title,
       exercises: list,
       history: state.sessions,
+      customExercises,
     });
     dispatch({ type: "start", session });
     router.push("/train");
@@ -185,7 +187,7 @@ export function TodayView() {
       notes: "",
       isSample: false,
       exercises: list.map((planned, index) => {
-        const record = exerciseRecord(planned.exerciseId, planned, `${id}_${index + 1}`);
+        const record = exerciseRecord(planned.exerciseId, planned, `${id}_${index + 1}`, undefined, customExercises);
         return { ...record, sets: record.sets.map((set) => ({ ...set, done: true })) };
       }),
     };
@@ -402,7 +404,7 @@ export function TodayView() {
           {shown ? (
             <ol className="mt-5 space-y-3">
               {exercises.map((item, index) => {
-                const exercise = getExercise(item.exerciseId);
+                const exercise = getExercise(item.exerciseId, customExercises);
                 if (!exercise) return null;
                 const coaching = getCoaching(exercise.id);
                 return (
@@ -484,6 +486,7 @@ export function TodayView() {
                 <ExercisePicker
                   testId="today-picker"
                   modeLimit={resolved.mode === "travel" ? "travel" : "any"}
+                  customExercises={customExercises}
                   addedIds={exercises.map((item) => item.exerciseId)}
                   onAdd={(exercise) => {
                     if (exercises.some((item) => item.exerciseId === exercise.id) || exercises.length >= 8) return;

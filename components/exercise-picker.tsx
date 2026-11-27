@@ -5,7 +5,7 @@ import { BODY_PARTS, BODY_PART_LABEL, filterExercises, type BodyPart } from "@/l
 import { EQUIPMENT_LABEL } from "@/lib/copy";
 import { ExerciseThumb } from "@/components/marks";
 import { AddIcon, FilterIcon, SearchIcon } from "@/components/pictograms";
-import { EXERCISES } from "@/lib/exercises";
+import { allExercises } from "@/lib/exercises";
 import type { Equipment, Exercise } from "@/lib/types";
 
 export function ExercisePicker({
@@ -13,12 +13,14 @@ export function ExercisePicker({
   addedIds,
   onAdd,
   eligible,
+  customExercises = [],
   testId = "exercise-picker",
 }: {
   modeLimit: "travel" | "any";
   addedIds: string[];
   onAdd: (exercise: Exercise) => void;
   eligible?: (exercise: Exercise) => boolean;
+  customExercises?: readonly Exercise[];
   testId?: string;
 }) {
   const [query, setQuery] = useState("");
@@ -27,9 +29,10 @@ export function ExercisePicker({
   const [chosen, setChosen] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
   const added = useMemo(() => new Set(addedIds), [addedIds]);
+  const catalog = useMemo(() => allExercises(customExercises), [customExercises]);
   const results = useMemo(
-    () => filterExercises(EXERCISES, { query, part, equipment, modeLimit }),
-    [equipment, modeLimit, part, query],
+    () => filterExercises(catalog, { query, part, equipment, modeLimit }),
+    [catalog, equipment, modeLimit, part, query],
   );
 
   function clearFilters() {

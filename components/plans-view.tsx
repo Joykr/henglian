@@ -45,6 +45,7 @@ export function PlansView() {
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const initialized = useRef(false);
   const mode = resolveMode(state.settings, new Date()).mode;
+  const customExercises = state.customExercises ?? [];
   const visible = state.templates.filter((template) => showAll || template.mode === "any" || template.mode === mode);
 
   useEffect(() => {
@@ -61,7 +62,7 @@ export function PlansView() {
       if (!template) return;
       let next = templateToDraft(template);
       if (add) {
-        const exercise = getExercise(add);
+        const exercise = getExercise(add, state.customExercises ?? []);
         if (exercise) {
           const result = addExerciseToDraft(next, exercise, state.settings.goal, createId("row"));
           next = result.draft;
@@ -72,7 +73,7 @@ export function PlansView() {
       return;
     }
     if (exerciseId) {
-      const exercise = getExercise(exerciseId);
+      const exercise = getExercise(exerciseId, state.customExercises ?? []);
       if (!exercise) return;
       const base: TemplateDraft = { ...emptyDraft(), name: exercise.name, mode: exercise.equipment === "dumbbell" ? "home" : resolveMode(state.settings, today).mode };
       setDraft(addExerciseToDraft(base, exercise, state.settings.goal, createId("row")).draft);
@@ -88,11 +89,11 @@ export function PlansView() {
       const workout = plan.kind === "train" ? plan : buildWorkout(state.settings, today, nextTrainDayType(today, state.settings.frequency));
       setDraft(draftFromPlanned(workout.title.slice(0, 30), workout.mode, workout.dayType, workout.exercises, workout.exercises.map(() => createId("row"))));
     }
-  }, [params, state.sessions, state.settings, state.templates]);
+  }, [params, state.customExercises, state.sessions, state.settings, state.templates]);
 
   function save() {
     if (!draft) return;
-    const nextErrors = validateDraft(draft);
+    const nextErrors = validateDraft(draft, customExercises);
     setErrors(nextErrors);
     if (nextErrors.length > 0) return;
     const existing = state.templates.find((template) => template.id === draft.id);
@@ -120,6 +121,7 @@ export function PlansView() {
       templateId: template.id,
       exercises: planFromTemplate(template),
       history: state.sessions,
+      customExercises,
     });
     dispatch({ type: "start", session });
     router.push("/train");
@@ -150,7 +152,7 @@ export function PlansView() {
                   <div>
                     <h3 className="text-lg font-medium">{template.name}</h3>
                     <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">{template.mode === "any" ? "不限器械" : <><ModeIcon mode={template.mode} className="size-3.5" />{MODE_LABEL[template.mode]}</>} · {DAY_LABEL[template.dayType]} · {template.exercises.length} 个动作</p>
-                    {mode === "travel" && templateUsesDumbbell(template) ? <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-900" title="出差版也能开始，但其中动作需要哑铃。"><InfoIcon className="size-3.5" />含哑铃动作</p> : null}
+                    {mode === "travel" && templateUsesDumbbell(template, customExercises) ? <p className="mt-2 inline-flex items-center gap-1 text-xs text-amber-900" title="出差版也能开始，但其中动作需要哑铃。"><InfoIcon className="size-3.5" />含哑铃动作</p> : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" className="h-9" disabled={Boolean(state.active)} onClick={() => startTemplate(template.id)}>开始</Button>
@@ -159,8 +161,8 @@ export function PlansView() {
                   </div>
                 </div>
                 <div className="mt-3 flex items-center gap-2">
-                  <div className="flex -space-x-2">{template.exercises.slice(0, 4).map((item) => <ExerciseThumb key={item.instanceId} id={item.exerciseId} name={getExercise(item.exerciseId)?.name ?? item.exerciseId} size={36} />)}</div>
-                  <p className="line-clamp-1 text-sm text-muted-foreground" title={template.exercises.map((item) => getExercise(item.exerciseId)?.name ?? item.exerciseId).join("、")}>{template.exercises.map((item) => getExercise(item.exerciseId)?.name ?? item.exerciseId).join("、")}</p>
+                  <div className="flex -space-x-2">{template.exercises.slice(0, 4).map((item) => <ExerciseThumb key={item.instanceId} id={item.exerciseId} name={getExercise(item.exerciseId, customExercises)?.name ?? item.exerciseId} size={36} />)}</div>
+                  <p className="line-clamp-1 text-sm text-muted-foreground" title={template.exercises.map((item) => getExercise(item.exerciseId, customExercises)?.name ?? item.exerciseId).join("、")}>{template.exercises.map((item) => getExercise(item.exerciseId, customExercises)?.name ?? item.exerciseId).join("、")}</p>
                 </div>
               </li>
             ))}
@@ -192,7 +194,7 @@ export function PlansView() {
             {draft.exercises.length === 0 ? <p className="mt-4 text-sm text-muted-foreground">还没有动作。从右侧点「加入」，或从今日页点一个部位再来编排。</p> : (
               <ol className="mt-4 space-y-3">
                 {draft.exercises.map((item, index) => {
-                  const exercise = getExercise(item.exerciseId);
+                  const exercise = getExercise(item.exerciseId, customExercises);
                   return (
                     <li
                       key={item.key}
@@ -240,6 +242,7 @@ export function PlansView() {
           <ExercisePicker
             testId="template-picker"
             modeLimit={draft.mode === "travel" ? "travel" : "any"}
+            customExercises={customExercises}
             addedIds={draft.exercises.map((item) => item.exerciseId)}
             onAdd={(exercise) => {
               const result = addExerciseToDraft(draft, exercise, state.settings.goal, createId("row"));

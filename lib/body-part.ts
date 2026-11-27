@@ -19,6 +19,9 @@ const GLUTE_ONLY = new Set(["bw-glute-bridge", "bw-single-bridge", "bw-clamshell
 const GLUTE_AND_LEG = new Set(["bw-reverse-lunge", "bw-squat", "db-rdl", "db-lunge"]);
 
 export function bodyPartsOf(exercise: Exercise): BodyPart[] {
+  if (exercise.parts?.length) {
+    return exercise.parts.filter((part): part is BodyPart => (BODY_PARTS as string[]).includes(part));
+  }
   if (exercise.category !== "legs") return [exercise.category];
   if (GLUTE_ONLY.has(exercise.id)) return ["glutes"];
   if (GLUTE_AND_LEG.has(exercise.id)) return ["glutes", "legs"];

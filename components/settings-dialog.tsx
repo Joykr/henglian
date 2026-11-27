@@ -61,6 +61,23 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </div>
         </fieldset>
         <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">训练起点</legend>
+          <p className="text-xs leading-5 text-muted-foreground">如果你早就开始练、只是没记明细，先标一个起点日期即可，不必虚构每天的动作。</p>
+          <label className="block text-xs" htmlFor="training-started-on">从哪天开始坚持
+            <input
+              id="training-started-on"
+              type="date"
+              max={new Date().toISOString().slice(0, 10)}
+              value={settings.trainingStartedOn || ""}
+              onChange={(event) => dispatch({ type: "patch-settings", trainingStartedOn: event.target.value })}
+              className="mt-1 h-9 w-full max-w-xs rounded-lg border bg-card px-2"
+            />
+          </label>
+          {settings.trainingStartedOn ? (
+            <button type="button" className="text-xs text-muted-foreground underline" onClick={() => dispatch({ type: "patch-settings", trainingStartedOn: "" })}>清除起点</button>
+          ) : null}
+        </fieldset>
+        <fieldset className="space-y-2">
           <legend className="text-sm font-medium">每周力量训练次数</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {frequencies.map((frequency) => (

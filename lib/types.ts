@@ -36,6 +36,8 @@ export interface Settings {
   exercisePrefs: ExercisePreferenceMap;
   setupDismissed: boolean;
   sleepTarget: string;
+  /** 训练起点 YYYY-MM-DD；空字符串表示未设置。用于表达「从哪天开始练」，不虚构明细。 */
+  trainingStartedOn: string;
 }
 
 /** 早睡打卡。date 是入睡那天，target 是当次目标时间的快照，改目标不影响历史判定。 */
@@ -121,6 +123,13 @@ export interface ActiveSession {
   exercises: ExerciseRecord[];
 }
 
+/** 训练记录附图：文件在 Supabase Storage，这里只存路径。 */
+export interface SessionPhoto {
+  id: string;
+  path: string;
+  createdAt: string;
+}
+
 export interface CompletedSession {
   id: string;
   startedAt: string;
@@ -134,6 +143,7 @@ export interface CompletedSession {
   templateId?: string;
   notes: string;
   exercises: ExerciseRecord[];
+  photos?: SessionPhoto[];
   isSample: boolean;
 }
 

@@ -155,12 +155,14 @@ export function NavPlansIcon({ className }: { className?: string }) {
   );
 }
 
+/** 「动作」：哑铃示意，一眼能看出是训练动作库 */
 export function NavLibraryIcon({ className }: { className?: string }) {
   return (
     <Glyph className={className}>
-      <rect x="4" y="5" width="16" height="14" rx="2" {...ink} />
-      <circle cx="12" cy="10" r="1.6" {...dot} />
-      <path d="M9.2 15.2c.6-1.5 1.6-2.2 2.8-2.2s2.2.7 2.8 2.2" {...ink} />
+      <path d="M9 12h6" {...ink} />
+      <path d="M7.2 8.2v7.6M16.8 8.2v7.6" {...ink} />
+      <path d="M4.8 9.4v5.2M19.2 9.4v5.2" {...ink} />
+      <path d="M4.8 9.4h2.4M4.8 14.6h2.4M16.8 9.4h2.4M16.8 14.6h2.4" {...ink} />
     </Glyph>
   );
 }
@@ -184,6 +186,15 @@ export function AddIcon({ className }: { className?: string }) {
   );
 }
 
+/** 从动作库加入：简洁加号。 */
+export function AddExerciseIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M12 6.5v11M6.5 12h11" {...ink} />
+    </Glyph>
+  );
+}
+
 export function AddRecordIcon({ className }: { className?: string }) {
   return (
     <Glyph className={className}>
@@ -193,21 +204,37 @@ export function AddRecordIcon({ className }: { className?: string }) {
   );
 }
 
+/** 「我的」：个人头像轮廓 */
 export function NavDataIcon({ className }: { className?: string }) {
   return (
     <Glyph className={className}>
-      <path d="M5 19.2h14" {...ink} />
-      <path d="M7 16.5V10.5M12 16.5V6.5M17 16.5V8.5" {...ink} />
+      <circle cx="12" cy="8.2" r="3.1" {...ink} />
+      <path d="M5.8 19.2c.7-3.4 3-5.2 6.2-5.2s5.5 1.8 6.2 5.2" {...ink} />
     </Glyph>
   );
 }
 
-/** 弯月，用于早睡打卡。 */
+/** 黄月亮带星星，全局早睡打卡统一图标（固定琥珀色，小尺寸也可辨）。 */
 export function MoonIcon({ className }: { className?: string }) {
   return (
-    <Glyph className={className}>
-      <path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.4 8.4 0 1 0 10.5 10.5Z" {...ink} />
-    </Glyph>
+    <svg viewBox="0 0 24 24" className={className ?? "size-4"} aria-hidden="true" fill="none">
+      <path
+        d="M14.2 3.8A8.2 8.2 0 1 0 20.1 16.6 6.7 6.7 0 0 1 14.2 3.8Z"
+        fill="#f5b942"
+        stroke="none"
+      />
+      <path
+        d="M17.1 4.2 17.75 5.9l1.8.2-1.35 1.25.45 1.75-1.55-.95-1.55.95.45-1.75-1.35-1.25 1.8-.2Z"
+        fill="#ffe08a"
+        stroke="none"
+      />
+      <path
+        d="M20.6 9.1 20.95 10.05 22 10.2l-.8.7.25 1.05-.95-.55-.95.55.25-1.05-.8-.7 1.05-.15Z"
+        fill="#ffe08a"
+        stroke="none"
+      />
+      <circle cx="15.9" cy="2.85" r="0.85" fill="#ffe08a" />
+    </svg>
   );
 }
 
@@ -261,6 +288,16 @@ export function FlameIcon({ className }: { className?: string }) {
 }
 
 /** 问号，用于帮助入口。 */
+export function ImageIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <rect x="4" y="5.5" width="16" height="13" rx="2" {...ink} />
+      <circle cx="9" cy="10" r="1.4" {...dot} />
+      <path d="M5.8 16.2 9.4 12.8l2.4 2.2 2.6-3.1L18.2 16" {...ink} />
+    </Glyph>
+  );
+}
+
 export function HelpIcon({ className }: { className?: string }) {
   return (
     <Glyph className={className}>

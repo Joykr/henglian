@@ -2,20 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AddRecordIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, FlameIcon, MoonIcon, NavCalendarIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
-import { DEFAULT_SLEEP_TARGET, isOnTime, monthCheckinStats } from "@/lib/checkins";
+import { AddRecordIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, FlameIcon, MoonIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
+import { DEFAULT_SLEEP_TARGET, isOnTime } from "@/lib/checkins";
 import { summarizeMonth } from "@/lib/calendar";
 import { DAY_LABEL, MODE_LABEL } from "@/lib/copy";
-import { formatLocalDate, formatMonthTitle, parseLocalDate, shiftMonth } from "@/lib/dates";
+import { formatLocalDate, parseLocalDate, shiftMonth } from "@/lib/dates";
 import { createId, formatDuration } from "@/lib/format";
-import { compliantWeekStreak, monthTotals, weekGoalProgress } from "@/lib/stats";
+import { FOCUS_LABEL, FOCUS_ORDER, type SessionFocus } from "@/lib/programs";
+import { durationHeat, focusIconsForSessions, focusesFromSession } from "@/lib/session-display";
 import { addHistoryExercise, addHistorySet, clockFromIso, localDateTime, removeHistoryExercise, removeHistorySet, validateCompletedEdit, withSessionClock } from "@/lib/session";
 import { resolveMode } from "@/lib/mode";
-import type { CompletedSession, DayType, Goal, Mode, SetRecord, Template } from "@/lib/types";
+import type { CompletedSession, DayType, Goal, Mode, SetRecord } from "@/lib/types";
 import { ExercisePicker } from "@/components/exercise-picker";
-import { ModeIcon } from "@/components/marks";
+import { DesignIcon, ModeIcon } from "@/components/marks";
+import { SessionPhotoEditor, SessionPhotoGallery } from "@/components/session-photos";
 import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
+import { removeSessionPhotos } from "@/lib/session-photos";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
@@ -32,8 +35,16 @@ export function CalendarView() {
   const [creating, setCreating] = useState<CompletedSession | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [startOpen, setStartOpen] = useState(false);
+  const [startDraft, setStartDraft] = useState("");
   const cells = useMemo(() => summarizeMonth(state.sessions, cursor.getFullYear(), cursor.getMonth()), [cursor, state.sessions]);
   const selectedSessions = state.sessions.filter((session) => session.date === selected).sort((a, b) => a.completedAt.localeCompare(b.completedAt));
+  const trainingStartedOn = state.settings.trainingStartedOn || "";
+  const trainingDayCount = useMemo(() => {
+    if (!trainingStartedOn || trainingStartedOn > today) return 0;
+    const ms = parseLocalDate(today).getTime() - parseLocalDate(trainingStartedOn).getTime();
+    return Math.floor(ms / 86_400_000) + 1;
+  }, [trainingStartedOn, today]);
 
   useEffect(() => {
     const date = params.get("date");
@@ -55,21 +66,14 @@ export function CalendarView() {
     setDayOpen(false);
   }
 
-  const monthKey = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
-  const monthSessions = state.sessions.filter((session) => session.date.startsWith(monthKey));
-  const realCount = monthSessions.filter((session) => !session.isSample).length;
-  const week = weekGoalProgress(state.sessions, new Date(), state.settings.frequency);
-  const month = monthTotals(state.sessions, cursor.getFullYear(), cursor.getMonth());
-  const streak = compliantWeekStreak(state.sessions, new Date(), state.settings.frequency);
   const checkinsByDate = new Map(state.checkins.map((item) => [item.date, item]));
   const selectedCheckin = selected ? checkinsByDate.get(selected) : undefined;
-  const sleepStats = monthCheckinStats(state.checkins, cursor.getFullYear(), cursor.getMonth());
 
   function openCreate(date: string | null) {
     const target = date && date <= today ? date : today;
     setSelected(target);
     setCursor(new Date(parseLocalDate(target).getFullYear(), parseLocalDate(target).getMonth(), 1));
-    setCreating(blankSession(target, state.settings.goal, resolveMode(state.settings, parseLocalDate(target)).mode, state.templates));
+    setCreating(blankSession(target, state.settings.goal, resolveMode(state.settings, parseLocalDate(target)).mode));
     setEditing(null);
     setErrors([]);
   }
@@ -121,37 +125,75 @@ export function CalendarView() {
 
   const draft = creating ?? editing;
   const draftOpen = Boolean(draft);
+  const viewingOtherMonth = cursor.getFullYear() !== new Date().getFullYear() || cursor.getMonth() !== new Date().getMonth();
 
   return (
-    <div className="mx-auto flex min-w-0 max-w-6xl flex-col gap-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-2xl bg-card p-1 ring-1 ring-foreground/10">
-            <Button type="button" variant="ghost" size="icon" className="size-9" aria-label="上个月" onClick={() => changeMonth(-1)}><ChevronLeftIcon /></Button>
-            <h1 className="min-w-28 px-1 text-center text-lg font-medium tracking-wide">{formatMonthTitle(cursor)}</h1>
-            <Button type="button" variant="ghost" size="icon" className="size-9" aria-label="下个月" onClick={() => changeMonth(1)}><ChevronRightIcon /></Button>
-          </div>
-          <Button type="button" variant="outline" className="h-9" aria-label="回到本月" onClick={() => { const now = new Date(); setCursor(new Date(now.getFullYear(), now.getMonth(), 1)); openDay(formatLocalDate(now)); }}>今天</Button>
-          <Button type="button" className="h-9" data-testid="add-record" onClick={() => openCreate(selected)}><AddRecordIcon />新增记录</Button>
-        </div>
-        <div data-testid="month-stats" className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/80 px-2.5 py-1.5" title="本周完成"><NavCalendarIcon className="size-3.5" /><strong className="font-medium text-foreground">{week.done}/{week.goal}</strong>本周</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/80 px-2.5 py-1.5" title="本月训练次数与时长"><AddRecordIcon className="size-3.5" /><strong className="font-medium text-foreground">{month.count}</strong>次 · {formatDuration(month.elapsedMs)}</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/80 px-2.5 py-1.5" title="连续达标周数"><FlameIcon className="size-3.5" />连续 <strong className="font-medium text-foreground">{streak}</strong> 周</span>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/80 px-2.5 py-1.5" title="本月早睡打卡"><MoonIcon className="size-3.5" />早睡 <strong className="font-medium text-foreground">{sleepStats.onTime}/{sleepStats.count}</strong></span>
-          {monthSessions.length !== realCount ? <span className="rounded-full bg-secondary/80 px-2.5 py-1.5">示例 {monthSessions.length - realCount}</span> : null}
+    <div className="mx-auto flex h-[calc(100dvh-12.25rem)] max-h-[calc(100dvh-12.25rem)] min-h-0 w-full max-w-5xl flex-col gap-2.5 lg:h-[calc(100dvh-7.75rem)] lg:max-h-[calc(100dvh-7.75rem)]">
+      <header className="cal-toolbar shrink-0">
+        <nav className="cal-month-nav" aria-label="切换月份">
+          <button type="button" className="cal-nav-btn" aria-label="上个月" onClick={() => changeMonth(-1)}>
+            <ChevronLeftIcon className="size-3.5" />
+          </button>
+          <h1 className="cal-month-title">
+            <span className="cal-month-year">{cursor.getFullYear()}</span>
+            <span className="cal-month-name">{cursor.getMonth() + 1}月</span>
+          </h1>
+          <button type="button" className="cal-nav-btn" aria-label="下个月" onClick={() => changeMonth(1)}>
+            <ChevronRightIcon className="size-3.5" />
+          </button>
+        </nav>
+
+        {viewingOtherMonth ? (
+          <button
+            type="button"
+            className="cal-today-chip shrink-0"
+            aria-label="回到今天"
+            onClick={() => {
+              const stamp = new Date();
+              setCursor(new Date(stamp.getFullYear(), stamp.getMonth(), 1));
+              openDay(formatLocalDate(stamp));
+            }}
+          >
+            回到今天
+          </button>
+        ) : null}
+
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
+          {trainingStartedOn ? (
+            <button
+              type="button"
+              className="cal-start"
+              title={`训练起点 ${trainingStartedOn}，点击修改`}
+              onClick={() => { setStartDraft(trainingStartedOn); setStartOpen(true); }}
+            >
+              <span className="cal-start-label">已练</span>
+              <span className="cal-start-date">
+                {trainingDayCount}
+                <span className="cal-start-unit">天</span>
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              data-testid="set-training-start"
+              className="cal-start is-empty"
+              onClick={() => { setStartDraft(`${new Date().getFullYear()}-06-01`); setStartOpen(true); }}
+            >
+              <span className="cal-start-label">设置训练起点</span>
+            </button>
+          )}
         </div>
       </header>
 
-      <section className="soft-card flex flex-col gap-3 p-3 sm:p-4" aria-label="月历网格">
-        <div className="grid grid-cols-7 gap-1.5 text-center text-xs text-muted-foreground sm:gap-2">
+      <section className="cal-month-stage soft-card flex min-h-0 flex-1 flex-col gap-2 p-2.5 sm:gap-2.5 sm:p-3.5" aria-label="月历网格">
+        <div className="grid shrink-0 grid-cols-7 gap-1.5 text-center sm:gap-2" aria-hidden="true">
           {["一", "二", "三", "四", "五", "六", "日"].map((day) => (
-            <div key={day} className="py-1 font-medium tracking-wide">周{day}</div>
+            <div key={day} className="cal-weekday py-0.5">周{day}</div>
           ))}
         </div>
         <div
           data-testid="month-grid"
-          className="grid grid-cols-7 grid-rows-6 gap-1.5 sm:gap-2"
+          className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1.5 sm:gap-2"
           onKeyDown={(event) => {
             const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : event.key === "ArrowUp" ? -7 : event.key === "ArrowDown" ? 7 : 0;
             if (!delta) return;
@@ -161,11 +203,31 @@ export function CalendarView() {
         >
           {cells.map((cell) => {
             const count = cell.sessions.length;
-            const minutes = cell.elapsedMs / 60000;
-            const heat = count === 0 ? 0 : minutes < 20 ? 1 : minutes < 40 ? 2 : minutes < 60 ? 3 : 4;
-            const first = cell.sessions[0];
+            const trainingSessions = cell.sessions.filter((session) => session.dayType !== "recovery");
+            const recoveryOnly = cell.inMonth && count > 0 && trainingSessions.length === 0;
+            const minutes = trainingSessions.reduce((total, session) => total + session.elapsedMs, 0) / 60000;
+            const heat = recoveryOnly ? 0 : durationHeat(minutes, trainingSessions.length);
             const isSelected = selected === cell.date && dayOpen;
             const isToday = cell.date === today;
+            const checkin = checkinsByDate.get(cell.date);
+            const sleepOnTime = checkin ? isOnTime(checkin) : null;
+            const focusIcons = focusIconsForSessions(cell.sessions);
+            const shownIcons = focusIcons.slice(0, 2);
+            const extraIcons = Math.max(0, focusIcons.length - shownIcons.length);
+            const workoutLabel = compactWorkoutLabel(cell.sessions);
+            const beforeStart = Boolean(trainingStartedOn && cell.date < trainingStartedOn);
+            const isStartDay = Boolean(trainingStartedOn && cell.date === trainingStartedOn);
+            const cellPhase = !trainingStartedOn || !cell.inMonth
+              ? "idle"
+              : beforeStart ? "before"
+                : isStartDay ? "start"
+                  : cell.date > today ? "future"
+                    : "active";
+            const singleFocus = focusIcons.length === 1 ? focusIcons[0] : null;
+            const singleLabel = singleFocus && singleFocus !== "rest" && singleFocus !== "sport"
+              ? FOCUS_LABEL[singleFocus as SessionFocus]?.replace(/^练/, "").replace(/^全身/, "") ?? null
+              : singleFocus === "rest" ? "恢复" : null;
+            const unloggedStreak = cell.inMonth && count === 0 && (cellPhase === "active" || cellPhase === "start");
             return (
               <button
                 key={cell.date}
@@ -173,43 +235,78 @@ export function CalendarView() {
                 type="button"
                 data-testid={`day-${cell.date}`}
                 aria-pressed={isSelected}
-                aria-label={`${cell.date} ${count ? `${count} 次 ${formatDuration(cell.elapsedMs)}` : "无训练"}`}
+                aria-label={`${cell.date}${beforeStart ? "，训练起点之前" : isStartDay ? "，训练起点" : ""}${recoveryOnly ? "，恢复日" : ""}${unloggedStreak ? "，坚持区间尚未细记" : ""}${workoutLabel ? `，训练 ${workoutLabel}` : unloggedStreak || recoveryOnly ? "" : "，无训练"}${minutes > 0 ? `，${formatDuration(minutes * 60000)}` : ""}${checkin ? (sleepOnTime ? "，早睡达标" : "，早睡未达标") : ""}`}
+                data-heat={heat || undefined}
+                data-phase={cellPhase}
+                data-kind={recoveryOnly ? "recovery" : undefined}
+                data-selected={isSelected ? "true" : "false"}
+                data-today={isToday ? "true" : "false"}
                 onClick={() => openDay(cell.date)}
                 className={[
-                  "flex min-h-[4.25rem] flex-col gap-0.5 overflow-hidden rounded-xl p-1.5 text-left outline-none transition-[background-color,box-shadow,color] duration-150 sm:min-h-[5rem] sm:p-2",
-                  "ring-1 ring-inset focus-visible:ring-2 focus-visible:ring-primary",
-                  heat ? `heat-${heat}` : cell.inMonth ? "bg-background/70" : "bg-transparent text-muted-foreground",
-                  !cell.inMonth ? "opacity-40" : "",
-                  isSelected ? "ring-2 ring-primary shadow-[inset_0_0_0_1px_var(--primary)]" : "ring-foreground/10 hover:ring-primary/35",
-                  isToday && !isSelected ? "ring-primary/50" : "",
+                  "cal-glass flex h-full min-h-0 flex-col rounded-[1rem] p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-transparent sm:rounded-[1.15rem] sm:p-2",
+                  !cell.inMonth ? "opacity-35" : "",
+                  beforeStart ? "opacity-45" : "",
+                  !cell.inMonth && !heat && !recoveryOnly ? "bg-transparent shadow-none backdrop-blur-none" : "",
                 ].join(" ")}
               >
-                <span className="flex items-center justify-between gap-1">
-                  <span className={`text-xs font-medium tabular-nums ${isToday ? "text-primary" : ""}`}>{Number(cell.date.slice(-2))}</span>
-                  {checkinsByDate.has(cell.date) ? (
+                <span className="cal-dayhead flex shrink-0 items-start justify-between gap-0.5">
+                  <span className={`cal-daynum${isToday ? " is-today" : ""}`}>{Number(cell.date.slice(-2))}</span>
+                  {checkin ? (
                     <span
                       role="img"
-                      aria-label={isOnTime(checkinsByDate.get(cell.date)!) ? "早睡达标" : "早睡未达标"}
-                      title={isOnTime(checkinsByDate.get(cell.date)!) ? "早睡达标" : "早睡未达标"}
-                      className={isOnTime(checkinsByDate.get(cell.date)!) ? "text-primary" : "text-muted-foreground/50"}
+                      aria-label={sleepOnTime ? "早睡达标" : "早睡未达标"}
+                      title={sleepOnTime ? "早睡达标" : "早睡未达标"}
+                      className={`inline-flex shrink-0 items-center justify-center ${sleepOnTime ? "drop-shadow-[0_0_6px_rgba(245,185,66,0.45)]" : "opacity-40"}`}
                     >
-                      <MoonIcon className="size-3" />
+                      <MoonIcon className="size-3.5 sm:size-4" />
                     </span>
                   ) : null}
                 </span>
-                {first ? <span className="flex items-center gap-0.5 truncate text-[11px] leading-4">{[...new Set(cell.sessions.map((session) => session.mode))].map((mode) => <ModeIcon key={mode} mode={mode} className="size-3" />)}{DAY_LABEL[first.dayType]}</span> : null}
-                {cell.elapsedMs > 0 ? <span className="truncate text-[11px] leading-4 tabular-nums">{formatDuration(cell.elapsedMs)}</span> : null}
-                {count > 1 ? <span className="text-[11px] font-medium">{count} 次</span> : null}
+
+                <span className="mt-auto flex min-h-0 flex-1 flex-col items-center justify-center overflow-visible py-0.5">
+                  {shownIcons.length > 0 ? (
+                    <span className="flex shrink-0 flex-col items-center gap-0.5">
+                      <span className="inline-flex items-center justify-center gap-0.5">
+                        {shownIcons.map((name) => (
+                          <DesignIcon key={name} name={name} className="size-5 opacity-90 sm:size-6" />
+                        ))}
+                        {extraIcons > 0 ? <span className="text-[9px] font-medium leading-tight text-foreground/50">+{extraIcons}</span> : null}
+                      </span>
+                      {singleLabel ? <span className="max-w-full truncate text-[10px] font-medium leading-tight text-foreground/70">{singleLabel}</span> : null}
+                    </span>
+                  ) : count > 0 ? (
+                    <DesignIcon name="sport" className="size-5 shrink-0 opacity-85 sm:size-6" />
+                  ) : unloggedStreak ? (
+                    <span
+                      className="inline-flex shrink-0 flex-col items-center gap-0.5 text-primary/60"
+                      title="坚持区间，尚未细记"
+                    >
+                      <FlameIcon className="size-3.5 sm:size-4" />
+                      <span className="text-[9px] font-medium leading-tight tracking-wide">未记</span>
+                    </span>
+                  ) : null}
+                </span>
+
+                {count > 1 ? (
+                  <span className="flex shrink-0 items-center justify-center gap-1 pb-0.5" aria-label={`${count} 次训练`} title={`${count} 次训练`}>
+                    {Array.from({ length: Math.min(count, 3) }, (_, index) => (
+                      <span key={index} className="size-1 rounded-full bg-foreground/35" />
+                    ))}
+                  </span>
+                ) : <span className="h-1.5 shrink-0" aria-hidden="true" />}
               </button>
             );
           })}
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-1 text-[11px] text-muted-foreground" aria-label="时长图例">
-          <span className="inline-flex items-center gap-1"><span className="heat-1 inline-block size-3 rounded-sm ring-1 ring-foreground/10" />短</span>
-          <span className="inline-flex items-center gap-1"><span className="heat-2 inline-block size-3 rounded-sm ring-1 ring-foreground/10" />中</span>
-          <span className="inline-flex items-center gap-1"><span className="heat-3 inline-block size-3 rounded-sm ring-1 ring-foreground/10" />较长</span>
-          <span className="inline-flex items-center gap-1"><span className="heat-4 inline-block size-3 rounded-sm ring-1 ring-foreground/10" />长</span>
-          <span className="inline-flex items-center gap-1"><MoonIcon className="size-3 text-primary" />早睡达标</span>
+        <div className="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground sm:text-[11px]" aria-label="图例">
+          <span className="opacity-70">按时长</span>
+          <span className="inline-flex items-center gap-1"><span className="heat-1 inline-block size-2.5 rounded-sm" />短</span>
+          <span className="inline-flex items-center gap-1"><span className="heat-2 inline-block size-2.5 rounded-sm" />中</span>
+          <span className="inline-flex items-center gap-1"><span className="heat-3 inline-block size-2.5 rounded-sm" />长</span>
+          <span className="inline-flex items-center gap-1"><span className="heat-4 inline-block size-2.5 rounded-sm" />很长</span>
+          <span className="inline-flex items-center gap-1 text-primary/70"><FlameIcon className="size-2.5" />未记</span>
+          <span className="inline-flex items-center gap-1"><span className="recovery-swatch inline-block size-2.5 rounded-sm" />恢复</span>
+          <span className="inline-flex items-center gap-1"><MoonIcon className="size-2.5" />早睡</span>
         </div>
       </section>
 
@@ -248,26 +345,53 @@ export function CalendarView() {
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
             {selectedCheckin ? (
               <div data-testid="day-sleep" className="flex flex-wrap items-center gap-2 rounded-xl bg-secondary/70 px-3 py-2.5 text-sm">
-                <MoonIcon className="size-4 text-primary" />
+                <MoonIcon className="size-4" />
                 <span className="inline-flex items-center gap-1 font-medium">
                   {isOnTime(selectedCheckin) ? <><CheckIcon className="size-4 text-primary" />早睡已打卡</> : "早睡未达标"}
                 </span>
               </div>
             ) : null}
-            {selected && selectedSessions.length === 0 ? <p className="text-sm text-muted-foreground">这一天还没有训练记录，可以点「记一笔」补记。</p> : null}
+            {selected && selectedSessions.length === 0 ? (
+              <div className="rounded-2xl bg-secondary/50 px-4 py-5 text-center">
+                <p className="text-sm font-medium">
+                  {selected > today ? "未来的日子，还不能补记"
+                    : trainingStartedOn && selected < trainingStartedOn ? "还在训练起点之前"
+                      : "这一天还没有明细"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {selected > today ? "到当天再记，或先回看已练的日子。"
+                    : trainingStartedOn && selected < trainingStartedOn ? `你的训练起点是 ${trainingStartedOn}。起点前不必补空记录。`
+                      : "记得练过但忘了动作？选部位补一条就行；完全想不起来可以先空着。"}
+                </p>
+                {selected <= today && !(trainingStartedOn && selected < trainingStartedOn) ? (
+                  <Button type="button" className="mt-4 h-10" data-testid="empty-day-add" onClick={() => openCreate(selected)}>
+                    <AddRecordIcon />为这一天补记
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             {selectedSessions.map((session) => (
               <article key={session.id} className="rounded-xl bg-background/80 p-3 ring-1 ring-foreground/8">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-medium">{session.name}</h3>
                   <span className="text-xs text-muted-foreground">{session.isSample ? "示例" : "已保存"}</span>
                 </div>
-                <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground"><ModeIcon mode={session.mode} className="size-3.5" />{MODE_LABEL[session.mode]} · {formatDuration(session.elapsedMs)}</p>
-                <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                  {session.exercises.map((exercise) => (
-                    <li key={exercise.instanceId}>{exercise.name} · {exercise.sets.filter((set) => set.done).length}/{exercise.sets.length} 组</li>
-                  ))}
-                </ul>
+                {session.dayType === "recovery" ? (
+                  <p className="mt-1 text-xs text-muted-foreground">恢复日 · 无时长与环境</p>
+                ) : (
+                  <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground"><ModeIcon mode={session.mode} className="size-3.5" />{MODE_LABEL[session.mode]} · {formatDuration(session.elapsedMs)}</p>
+                )}
+                {session.dayType === "recovery" ? null : session.exercises.length > 0 ? (
+                  <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+                    {session.exercises.map((exercise) => (
+                      <li key={exercise.instanceId}>{exercise.name} · {exercise.sets.filter((set) => set.done).length}/{exercise.sets.length} 组</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-muted-foreground">仅记部位 · {session.name || DAY_LABEL[session.dayType]}</p>
+                )}
                 {session.notes ? <p className="mt-2 text-xs">备注：{session.notes}</p> : null}
+                <SessionPhotoGallery photos={session.photos ?? []} />
                 <div className="mt-3 flex gap-2">
                   <Button type="button" variant="outline" className="h-8" title="修改这条记录" aria-label={`修改${session.name}记录`} onClick={() => { setCreating(null); setEditing(structuredClone(session)); setErrors([]); }}><EditIcon />修改</Button>
                   <Button type="button" variant="destructive" className="h-8" title="删除这条记录" onClick={() => setDeleteId(session.id)}><TrashIcon />删除</Button>
@@ -278,11 +402,58 @@ export function CalendarView() {
         </DrawerContent>
       </Drawer>
 
-      <Dialog open={draftOpen} onOpenChange={(open) => { if (!open) { setCreating(null); setEditing(null); setErrors([]); } }}>
+      <Dialog open={startOpen} onOpenChange={setStartOpen}>
+        <DialogContent className="sm:max-w-md" showCloseButton>
+          <DialogHeader>
+            <DialogTitle>设置训练起点</DialogTitle>
+            <DialogDescription>
+              适合「早就开始练、只是没记明细」。例如六月开练就选 6 月某一天。这不会自动生成假记录；记得的日子再点进去补部位。
+            </DialogDescription>
+          </DialogHeader>
+          <label className="block text-xs" htmlFor="calendar-training-start">开始日期
+            <input
+              id="calendar-training-start"
+              type="date"
+              max={today}
+              value={startDraft}
+              onChange={(event) => setStartDraft(event.target.value)}
+              className="mt-1 h-9 w-full rounded-lg border bg-card px-2"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              className="h-9"
+              disabled={!startDraft || startDraft > today}
+              onClick={() => {
+                dispatch({ type: "patch-settings", trainingStartedOn: startDraft });
+                setStartOpen(false);
+              }}
+            >
+              保存起点
+            </Button>
+            {trainingStartedOn ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9"
+                onClick={() => {
+                  dispatch({ type: "patch-settings", trainingStartedOn: "" });
+                  setStartOpen(false);
+                }}
+              >
+                清除
+              </Button>
+            ) : null}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={draftOpen} onOpenChange={(open) => { if (!open) { discardUnsavedPhotos(creating, editing, state.sessions); setCreating(null); setEditing(null); setErrors([]); } }}>
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg" showCloseButton>
           <DialogHeader>
             <DialogTitle>{creating ? "补记训练" : "修改记录"}</DialogTitle>
-            <DialogDescription>{creating ? "给选中的日期补一条训练记录，不会影响进行中的训练。" : "改完后会写回云端，同一天的其他记录不受影响。"}</DialogDescription>
+            <DialogDescription>{creating ? "记不清动作时，选一个锻炼部位即可；想细记时再展开动作和组数。" : "改完后会写回云端，同一天的其他记录不受影响。"}</DialogDescription>
           </DialogHeader>
           {draft ? (
             <EditForm
@@ -291,7 +462,7 @@ export function CalendarView() {
               errors={errors}
               isNew={Boolean(creating)}
               onChange={(next) => { if (creating) setCreating(next); else setEditing(next); }}
-              onCancel={() => { setCreating(null); setEditing(null); setErrors([]); }}
+              onCancel={() => { discardUnsavedPhotos(creating, editing, state.sessions); setCreating(null); setEditing(null); setErrors([]); }}
               onSave={() => {
                 const nextErrors = validateCompletedEdit(draft, today);
                 setErrors(nextErrors);
@@ -299,6 +470,10 @@ export function CalendarView() {
                 if (creating) {
                   dispatch({ type: "add-completed", session: draft, today });
                 } else {
+                  const previous = state.sessions.find((session) => session.id === draft.id);
+                  const keep = new Set((draft.photos ?? []).map((photo) => photo.path));
+                  const removed = (previous?.photos ?? []).map((photo) => photo.path).filter((path) => !keep.has(path));
+                  if (removed.length > 0) void removeSessionPhotos(removed);
                   dispatch({ type: "replace-session", session: draft, today });
                 }
                 setSelected(draft.date);
@@ -319,7 +494,15 @@ export function CalendarView() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { if (deleteId) dispatch({ type: "delete-session", id: deleteId }); setDeleteId(null); setEditing(null); }}>确认删除</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => {
+              if (!deleteId) return;
+              const target = state.sessions.find((session) => session.id === deleteId);
+              const paths = target?.photos?.map((photo) => photo.path) ?? [];
+              dispatch({ type: "delete-session", id: deleteId });
+              if (paths.length > 0) void removeSessionPhotos(paths);
+              setDeleteId(null);
+              setEditing(null);
+            }}>确认删除</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -329,96 +512,181 @@ export function CalendarView() {
 
 function EditForm({ session, today, errors, isNew = false, onChange, onCancel, onSave }: { session: CompletedSession; today: string; errors: string[]; isNew?: boolean; onChange: (session: CompletedSession) => void; onCancel: () => void; onSave: () => void }) {
   const [addError, setAddError] = useState("");
+  const [detailOpen, setDetailOpen] = useState(() => !isNew || session.exercises.length > 0);
   const minutes = Math.max(0, Math.round(session.elapsedMs / 60000));
+  const activeFocuses = focusesFromSession(session);
+  const recoverySelected = session.dayType === "recovery" && activeFocuses.length === 0;
+
   return (
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
-      {isNew ? (
-        <>
-          <label className="block text-xs" htmlFor="new-name">名称
-            <input id="new-name" maxLength={30} value={session.name} onChange={(event) => onChange({ ...session, name: event.target.value })} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="text-xs" htmlFor="new-mode">环境
-              <select id="new-mode" value={session.mode} onChange={(event) => {
-                const mode = event.target.value as Mode;
-                const keep = session.exercises.filter((exercise) => mode === "travel" ? exercise.equipment !== "dumbbell" : true);
-                onChange({ ...session, mode, exercises: keep });
-              }} className="mt-1 h-8 w-full rounded-lg border bg-card px-1">
-                <option value="home">居家哑铃</option>
-                <option value="travel">出差徒手</option>
-              </select>
-            </label>
-            <label className="text-xs" htmlFor="new-daytype">类型
-              <select id="new-daytype" value={session.dayType} onChange={(event) => onChange({ ...session, dayType: event.target.value as DayType })} className="mt-1 h-8 w-full rounded-lg border bg-card px-1">
-                <option value="push">推</option>
-                <option value="pull">拉</option>
-                <option value="legs">腿</option>
-                <option value="core">核心</option>
-                <option value="recovery">恢复</option>
-                <option value="custom">自定义</option>
-              </select>
-            </label>
-          </div>
-        </>
-      ) : null}
-      <label className="block text-xs" htmlFor="edit-date">日期
-        <input id="edit-date" type="date" max={today} value={session.date} onChange={(event) => onChange(withSessionClock({ ...session, date: event.target.value }, "end", clockFromIso(session.completedAt)))} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
-      </label>
-      <div className="grid grid-cols-3 gap-2">
-        <label className="text-xs" htmlFor="edit-start">开始
-          <input id="edit-start" type="time" value={clockFromIso(session.startedAt)} onChange={(event) => onChange(withSessionClock(session, "start", event.target.value))} className="mt-1 h-8 w-full rounded-lg border bg-card px-1" />
-        </label>
-        <label className="text-xs" htmlFor="edit-end">结束
-          <input id="edit-end" type="time" value={clockFromIso(session.completedAt)} onChange={(event) => onChange(withSessionClock(session, "end", event.target.value))} className="mt-1 h-8 w-full rounded-lg border bg-card px-1" />
-        </label>
-        <label className="text-xs" htmlFor="edit-minutes">分钟
-          <input id="edit-minutes" inputMode="numeric" value={minutes} onChange={(event) => { if (/^\d{0,3}$/.test(event.target.value)) onChange(withSessionClock(session, "minutes", event.target.value || "0")); }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
-        </label>
+      <div>
+        <p className="text-xs font-medium text-foreground">锻炼部位</p>
+        <p className="mt-0.5 text-[11px] text-muted-foreground">
+          {recoverySelected ? "恢复日只记休息，不用填时长、环境和动作。" : "可多选；记不清动作时只选部位也能保存。"}
+        </p>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="锻炼部位">
+          {FOCUS_ORDER.map((focus) => {
+            const selected = activeFocuses.includes(focus);
+            return (
+              <button
+                key={focus}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => onChange(toggleFocus({ ...session, dayType: session.dayType === "recovery" ? "custom" : session.dayType }, focus))}
+                className={`rounded-full px-2.5 py-1.5 text-xs transition-colors ${selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-secondary/80"}`}
+              >
+                {FOCUS_LABEL[focus]}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={recoverySelected}
+            onClick={() => onChange(recoverySelected
+              ? { ...session, dayType: "custom", name: "", elapsedMs: Math.max(session.elapsedMs, 30 * 60_000) }
+              : {
+                  ...session,
+                  dayType: "recovery",
+                  name: "恢复活动",
+                  exercises: [],
+                  elapsedMs: 0,
+                  startedAt: localDateTime(session.date, "12:00")?.toISOString() ?? session.startedAt,
+                  completedAt: localDateTime(session.date, "12:00")?.toISOString() ?? session.completedAt,
+                })}
+            className={`rounded-full px-2.5 py-1.5 text-xs transition-colors ${recoverySelected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-secondary/80"}`}
+          >
+            恢复
+          </button>
+        </div>
       </div>
-      <label className="block text-xs" htmlFor="edit-notes">备注
-        <Textarea id="edit-notes" maxLength={200} value={session.notes} onChange={(event) => onChange({ ...session, notes: event.target.value })} className="mt-1" />
+
+      {recoverySelected ? null : isNew ? (
+        <div className="grid grid-cols-2 gap-2">
+          <label className="text-xs" htmlFor="new-mode">环境
+            <select id="new-mode" value={session.mode} onChange={(event) => {
+              const mode = event.target.value as Mode;
+              const keep = session.exercises.filter((exercise) => mode === "travel" ? exercise.equipment !== "dumbbell" : true);
+              onChange({ ...session, mode, exercises: keep });
+            }} className="mt-1 h-8 w-full rounded-lg border bg-card px-1">
+              <option value="home">居家哑铃</option>
+              <option value="travel">出差徒手</option>
+            </select>
+          </label>
+          <label className="text-xs" htmlFor="edit-minutes">大约分钟
+            <input id="edit-minutes" inputMode="numeric" value={minutes} onChange={(event) => { if (/^\d{0,3}$/.test(event.target.value)) onChange(withSessionClock(session, "minutes", event.target.value || "0")); }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
+          </label>
+        </div>
+      ) : (
+        <label className="block text-xs" htmlFor="edit-name">名称
+          <input id="edit-name" maxLength={40} value={session.name} onChange={(event) => onChange({ ...session, name: event.target.value })} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
+        </label>
+      )}
+
+      <label className="block text-xs" htmlFor="edit-date">日期
+        <input id="edit-date" type="date" max={today} value={session.date} onChange={(event) => {
+          const nextDate = event.target.value;
+          if (recoverySelected) {
+            const noon = localDateTime(nextDate, "12:00")?.toISOString();
+            onChange({
+              ...session,
+              date: nextDate,
+              startedAt: noon ?? session.startedAt,
+              completedAt: noon ?? session.completedAt,
+              elapsedMs: 0,
+            });
+            return;
+          }
+          onChange(withSessionClock({ ...session, date: nextDate }, "end", clockFromIso(session.completedAt)));
+        }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
       </label>
-      {session.exercises.map((exercise, exerciseIndex) => (
-        <fieldset key={exercise.instanceId} className="space-y-1 rounded-lg p-2 ring-1 ring-foreground/10">
-          <legend className="flex w-full items-center justify-between gap-2 px-1 text-xs font-medium">
-            {exercise.name}
-            <button type="button" className="underline" onClick={() => onChange(removeHistoryExercise(session, exercise.instanceId))}>移除动作</button>
-          </legend>
-          {exercise.sets.map((set, setIndex) => (
-            <div key={set.id} className="grid grid-cols-4 items-end gap-1">
-              <label className="text-[11px]">完成
-                <input className="mt-1 block" type="checkbox" checked={set.done} aria-label={`${exercise.name} 第 ${setIndex + 1} 组完成`} onChange={(event) => onChange(updateSet(session, exerciseIndex, setIndex, { done: event.target.checked }))} />
-              </label>
-              {exercise.timed ? (
-                <label className="text-[11px]">秒
-                  <input className="mt-1 h-7 w-full rounded border px-1" inputMode="numeric" value={set.actualSec ?? ""} onChange={(event) => { const next = numberOrUndefined(event.target.value); if (next !== null) onChange(updateSet(session, exerciseIndex, setIndex, { actualSec: next })); }} />
-                </label>
-              ) : (
-                <label className="text-[11px]">次
-                  <input className="mt-1 h-7 w-full rounded border px-1" inputMode="numeric" value={set.actualReps ?? ""} onChange={(event) => { const next = numberOrUndefined(event.target.value); if (next !== null) onChange(updateSet(session, exerciseIndex, setIndex, { actualReps: next })); }} />
-                </label>
-              )}
-              {exercise.equipment === "dumbbell" ? (
-                <label className="text-[11px]">公斤
-                  <input className="mt-1 h-7 w-full rounded border px-1" inputMode="decimal" value={set.weightKg ?? ""} onChange={(event) => { const raw = event.target.value.trim(); if (raw !== "" && !/^\d+(\.\d{1,2})?$/.test(raw)) return; onChange(updateSet(session, exerciseIndex, setIndex, { weightKg: raw === "" ? undefined : Number(raw) })); }} />
-                </label>
-              ) : <span />}
-              <button type="button" className="h-7 text-[11px] underline" onClick={() => onChange(removeHistorySet(session, exercise.instanceId, set.id))}>删组</button>
-            </div>
-          ))}
-          <button type="button" className="text-[11px] underline" onClick={() => onChange(addHistorySet(session, exercise.instanceId, createId("set")))}>加一组</button>
-        </fieldset>
-      ))}
-      <ExercisePicker
-        testId="history-picker"
-        modeLimit={session.mode === "travel" ? "travel" : "any"}
-        addedIds={session.exercises.map((exercise) => exercise.exerciseId)}
-        onAdd={(exercise) => {
-          const result = addHistoryExercise(session, exercise.id, createId("ex"));
-          if (result.error) setAddError(result.error);
-          else { setAddError(""); onChange(result.session); }
-        }}
+
+      {recoverySelected || (isNew && !detailOpen) ? null : (
+        <div className={`grid gap-2 ${isNew ? "grid-cols-2" : "grid-cols-3"}`}>
+          <label className="text-xs" htmlFor="edit-start">开始
+            <input id="edit-start" type="time" value={clockFromIso(session.startedAt)} onChange={(event) => onChange(withSessionClock(session, "start", event.target.value))} className="mt-1 h-8 w-full rounded-lg border bg-card px-1" />
+          </label>
+          <label className="text-xs" htmlFor="edit-end">结束
+            <input id="edit-end" type="time" value={clockFromIso(session.completedAt)} onChange={(event) => onChange(withSessionClock(session, "end", event.target.value))} className="mt-1 h-8 w-full rounded-lg border bg-card px-1" />
+          </label>
+          {!isNew ? (
+            <label className="text-xs" htmlFor="edit-minutes-detail">分钟
+              <input id="edit-minutes-detail" inputMode="numeric" value={minutes} onChange={(event) => { if (/^\d{0,3}$/.test(event.target.value)) onChange(withSessionClock(session, "minutes", event.target.value || "0")); }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
+            </label>
+          ) : null}
+        </div>
+      )}
+
+      <label className="block text-xs" htmlFor="edit-notes">备注
+        <Textarea id="edit-notes" maxLength={200} value={session.notes} onChange={(event) => onChange({ ...session, notes: event.target.value })} className="mt-1" placeholder={recoverySelected ? "可选，比如拉伸、散步、睡眠" : "可选，比如练完感觉、场地"} />
+      </label>
+
+      <SessionPhotoEditor
+        sessionId={session.id}
+        photos={session.photos ?? []}
+        onChange={(photos) => onChange({ ...session, photos: photos.length > 0 ? photos : undefined })}
       />
+
+      {recoverySelected ? null : isNew && !detailOpen ? (
+        <button
+          type="button"
+          className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+          onClick={() => setDetailOpen(true)}
+        >
+          补充动作与组数（可选）
+        </button>
+      ) : (
+        <div className="space-y-2 rounded-xl bg-secondary/40 p-3">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-medium">动作与组数</p>
+            {isNew ? (
+              <button type="button" className="text-[11px] text-muted-foreground underline" onClick={() => setDetailOpen(false)}>收起</button>
+            ) : null}
+          </div>
+          {session.exercises.length === 0 ? <p className="text-[11px] text-muted-foreground">还没加动作。只记部位也可以直接保存。</p> : null}
+          {session.exercises.map((exercise, exerciseIndex) => (
+            <fieldset key={exercise.instanceId} className="space-y-1 rounded-lg bg-background/80 p-2 ring-1 ring-foreground/10">
+              <legend className="flex w-full items-center justify-between gap-2 px-1 text-xs font-medium">
+                {exercise.name}
+                <button type="button" className="underline" onClick={() => onChange(removeHistoryExercise(session, exercise.instanceId))}>移除动作</button>
+              </legend>
+              {exercise.sets.map((set, setIndex) => (
+                <div key={set.id} className="grid grid-cols-4 items-end gap-1">
+                  <label className="text-[11px]">完成
+                    <input className="mt-1 block" type="checkbox" checked={set.done} aria-label={`${exercise.name} 第 ${setIndex + 1} 组完成`} onChange={(event) => onChange(updateSet(session, exerciseIndex, setIndex, { done: event.target.checked }))} />
+                  </label>
+                  {exercise.timed ? (
+                    <label className="text-[11px]">秒
+                      <input className="mt-1 h-7 w-full rounded border px-1" inputMode="numeric" value={set.actualSec ?? ""} onChange={(event) => { const next = numberOrUndefined(event.target.value); if (next !== null) onChange(updateSet(session, exerciseIndex, setIndex, { actualSec: next })); }} />
+                    </label>
+                  ) : (
+                    <label className="text-[11px]">次
+                      <input className="mt-1 h-7 w-full rounded border px-1" inputMode="numeric" value={set.actualReps ?? ""} onChange={(event) => { const next = numberOrUndefined(event.target.value); if (next !== null) onChange(updateSet(session, exerciseIndex, setIndex, { actualReps: next })); }} />
+                    </label>
+                  )}
+                  {exercise.equipment === "dumbbell" ? (
+                    <label className="text-[11px]">公斤
+                      <input className="mt-1 h-7 w-full rounded border px-1" inputMode="decimal" value={set.weightKg ?? ""} onChange={(event) => { const raw = event.target.value.trim(); if (raw !== "" && !/^\d+(\.\d{1,2})?$/.test(raw)) return; onChange(updateSet(session, exerciseIndex, setIndex, { weightKg: raw === "" ? undefined : Number(raw) })); }} />
+                    </label>
+                  ) : <span />}
+                  <button type="button" className="h-7 text-[11px] underline" onClick={() => onChange(removeHistorySet(session, exercise.instanceId, set.id))}>删组</button>
+                </div>
+              ))}
+              <button type="button" className="text-[11px] underline" onClick={() => onChange(addHistorySet(session, exercise.instanceId, createId("set")))}>加一组</button>
+            </fieldset>
+          ))}
+          <ExercisePicker
+            testId="history-picker"
+            modeLimit={session.mode === "travel" ? "travel" : "any"}
+            addedIds={session.exercises.map((exercise) => exercise.exerciseId)}
+            onAdd={(exercise) => {
+              const result = addHistoryExercise(session, exercise.id, createId("ex"));
+              if (result.error) setAddError(result.error);
+              else { setAddError(""); onChange(result.session); }
+            }}
+          />
+        </div>
+      )}
+
       {addError ? <p role="alert" className="text-xs text-destructive">{addError}</p> : null}
       {errors.length > 0 ? <ul role="alert" className="text-xs text-destructive">{errors.map((error) => <li key={error}>{error}</li>)}</ul> : null}
       <div className="flex gap-2">
@@ -429,11 +697,48 @@ function EditForm({ session, today, errors, isNew = false, onChange, onCancel, o
   );
 }
 
-function blankSession(date: string, goal: Goal, mode: Mode, templates: Template[]): CompletedSession {
+/** 月历格子里的运动摘要：多部位压成「胸·背」，过长截断。 */
+function compactWorkoutLabel(sessions: CompletedSession[]): string {
+  if (sessions.length === 0) return "";
+  const parts: string[] = [];
+  for (const session of sessions) {
+    const raw = (session.name || DAY_LABEL[session.dayType] || "").trim();
+    if (!raw) continue;
+    for (const chunk of raw.split("、")) {
+      const short = chunk
+        .replace(/^练/, "")
+        .replace(/^全身/, "")
+        .replace(/活动$/, "")
+        .trim();
+      if (short && !parts.includes(short)) parts.push(short);
+    }
+  }
+  if (parts.length === 0) return sessions.length > 1 ? `${sessions.length}练` : "训练";
+  if (parts.length <= 2) return parts.join("·");
+  return `${parts.slice(0, 2).join("·")}+`;
+}
+
+function discardUnsavedPhotos(
+  creating: CompletedSession | null,
+  editing: CompletedSession | null,
+  sessions: CompletedSession[],
+) {
+  if (creating?.photos?.length) {
+    void removeSessionPhotos(creating.photos.map((photo) => photo.path));
+    return;
+  }
+  if (!editing) return;
+  const original = sessions.find((session) => session.id === editing.id);
+  const keep = new Set((original?.photos ?? []).map((photo) => photo.path));
+  const orphans = (editing.photos ?? []).map((photo) => photo.path).filter((path) => !keep.has(path));
+  if (orphans.length > 0) void removeSessionPhotos(orphans);
+}
+
+function blankSession(date: string, goal: Goal, mode: Mode): CompletedSession {
   const started = localDateTime(date, "09:00");
   const ended = localDateTime(date, "09:30");
   const startedAt = started?.toISOString() ?? new Date().toISOString();
-  const base: CompletedSession = {
+  return {
     id: createId("sess"),
     startedAt,
     completedAt: ended?.toISOString() ?? startedAt,
@@ -442,17 +747,40 @@ function blankSession(date: string, goal: Goal, mode: Mode, templates: Template[
     mode,
     goal,
     dayType: "custom",
-    name: "补记训练",
+    name: "",
     notes: "",
     exercises: [],
     isSample: false,
   };
-  const preferredTemplate = templates.find((template) => template.mode === mode || template.mode === "any");
-  const exerciseId = preferredTemplate?.exercises[0]?.exerciseId ?? (mode === "home" ? "db-goblet" : "bw-squat");
-  const { session } = addHistoryExercise(base, exerciseId, createId("ex"));
+}
+
+function focusToDayType(focus: SessionFocus): DayType {
+  if (focus === "chest" || focus === "shoulders") return "push";
+  if (focus === "back" || focus === "arms") return "pull";
+  if (focus === "legs" || focus === "glutes") return "legs";
+  if (focus === "core") return "core";
+  return "custom";
+}
+
+function dayTypeFromFocuses(focuses: SessionFocus[]): DayType {
+  if (focuses.length === 0) return "custom";
+  if (focuses.length === 1) return focusToDayType(focuses[0]);
+  const types = new Set(focuses.map(focusToDayType));
+  return types.size === 1 ? [...types][0] : "custom";
+}
+
+function nameFromFocuses(focuses: SessionFocus[]): string {
+  return focuses.map((focus) => FOCUS_LABEL[focus]).join("、");
+}
+
+function toggleFocus(session: CompletedSession, focus: SessionFocus): CompletedSession {
+  const current = focusesFromSession(session);
+  const next = current.includes(focus) ? current.filter((item) => item !== focus) : [...current, focus];
+  const ordered = FOCUS_ORDER.filter((item) => next.includes(item));
   return {
     ...session,
-    exercises: session.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((set) => ({ ...set, done: true })) })),
+    dayType: dayTypeFromFocuses(ordered),
+    name: nameFromFocuses(ordered),
   };
 }
 

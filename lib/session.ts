@@ -340,12 +340,20 @@ export function removeHistorySet(session: CompletedSession, instanceId: string, 
 
 export function validateCompletedEdit(session: CompletedSession, today: string): string[] {
   const errors: string[] = [];
+  const isRecovery = session.dayType === "recovery";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(session.date)) errors.push("日期格式应为 YYYY-MM-DD。");
   else if (session.date > today) errors.push("不能把记录改到未来的日期。");
   if (session.notes.length > 200) errors.push("备注请少于 200 字。");
-  if (!session.startedAt || !session.completedAt) errors.push("请填写开始和结束时间。");
-  if (session.elapsedMs < 60_000 || session.elapsedMs > 360 * 60_000) errors.push("时长请在 1 到 360 分钟之间。");
-  if (session.exercises.length === 0) errors.push("至少保留一个动作。");
+  if (!isRecovery) {
+    if (!session.startedAt || !session.completedAt) errors.push("请填写开始和结束时间。");
+    if (session.elapsedMs < 60_000 || session.elapsedMs > 360 * 60_000) errors.push("时长请在 1 到 360 分钟之间。");
+  } else if (session.elapsedMs < 0 || session.elapsedMs > 360 * 60_000) {
+    errors.push("恢复日时长无效。");
+  }
+  if (!session.name.trim()) errors.push("请填写名称或选择锻炼部位。");
+  if (isRecovery && session.exercises.length > 0) errors.push("恢复日不必填写动作。");
+  if (session.exercises.length > 12) errors.push("一条记录最多 12 个动作。");
+  if ((session.photos?.length ?? 0) > 6) errors.push("一条记录最多 6 张图片。");
   if (session.exercises.some((exercise) => exercise.sets.length === 0)) errors.push("每个动作至少保留一组。");
   if (session.mode === "travel" && session.exercises.some((exercise) => exercise.equipment === "dumbbell")) errors.push("出差记录不能包含哑铃动作。");
   for (const exercise of session.exercises) {
@@ -366,6 +374,7 @@ export function validateCompletedEdit(session: CompletedSession, today: string):
 
 export function sessionSummary(session: CompletedSession): string {
   const names = session.exercises.map((exercise) => exercise.name);
+  if (names.length === 0) return session.name.trim() || "部位记录";
   const preview = names.slice(0, 3).join("、");
   return names.length > 3 ? `${preview} 等 ${names.length} 个动作` : preview;
 }

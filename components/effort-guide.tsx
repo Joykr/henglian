@@ -1,42 +1,29 @@
 import { EFFORT_SOURCE, getCoaching } from "@/lib/coaching";
 import { MuscleMap } from "@/components/muscle-map";
 
+function splitMuscles(muscles: string): string[] {
+  return muscles.split(/和|与|、|，|,/).map((part) => part.trim()).filter(Boolean);
+}
+
 export function EffortGuide({
   exerciseId,
   showStop = true,
   showMap = true,
   showDrive = true,
   legacy = false,
+  tipsOpen = false,
 }: {
   exerciseId: string;
   showStop?: boolean;
   showMap?: boolean;
   showDrive?: boolean;
   legacy?: boolean;
+  /** 发力技巧与体感是否默认展开；弹框场景建议 true */
+  tipsOpen?: boolean;
 }) {
   const guide = getCoaching(exerciseId);
   if (!guide) return null;
-  if (legacy) {
-    return (
-      <div data-testid={`effort-${exerciseId}`} className="space-y-2 text-sm leading-6">
-        {showMap ? <MuscleMap exerciseId={exerciseId} size={210} /> : null}
-        <p><span className="font-medium">主肌群</span>　{guide.muscles}</p>
-        <p className="text-muted-foreground">{guide.drive}</p>
-        {showStop ? <p className="note-caution rounded-lg px-3 py-2">{guide.stop}</p> : null}
-        <details>
-          <summary className="cursor-pointer text-sm">发力技巧与体感</summary>
-          <div className="mt-2 space-y-1 text-muted-foreground">
-            <p>起始：{guide.start}</p>
-            <p>还原：{guide.ease}</p>
-            <p>体感：{guide.feel}</p>
-            <p>代偿：{guide.swap}</p>
-            <p>稳住：{guide.synergists}</p>
-            <p className="text-xs">{EFFORT_SOURCE}</p>
-          </div>
-        </details>
-      </div>
-    );
-  }
+
   const rows: Array<[string, string]> = [
     ["起始", guide.start],
     ["还原", guide.ease],
@@ -44,12 +31,60 @@ export function EffortGuide({
     ["代偿", guide.swap],
     ["稳住", guide.synergists],
   ];
+  const muscleTags = splitMuscles(guide.muscles);
+
+  if (legacy || tipsOpen) {
+    return (
+      <div data-testid={`effort-${exerciseId}`} className="effort-panel flex flex-col gap-5 text-left">
+        {showMap ? <MuscleMap exerciseId={exerciseId} size={210} /> : null}
+
+        {muscleTags.length > 0 ? (
+          <div className="flex flex-wrap gap-1.5">
+            {muscleTags.map((tag) => (
+              <span key={tag} className="effort-tag">{tag}</span>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground/80">主肌群</span>
+            <span className="mx-2 text-foreground/25">·</span>
+            {guide.muscles}
+          </p>
+        )}
+
+        {showDrive ? (
+          <p className="effort-drive">{guide.drive}</p>
+        ) : null}
+
+        {showStop ? (
+          <p className="note-caution rounded-xl px-3.5 py-2.5 text-xs leading-5">{guide.stop}</p>
+        ) : null}
+
+        <section className="effort-tips" aria-label="发力技巧与体感">
+          <header className="effort-tips-head">
+            <span className="effort-tips-kicker">技巧</span>
+            <h3 className="effort-tips-title">发力技巧与体感</h3>
+          </header>
+          <ul className="effort-tips-list">
+            {rows.map(([label, text]) => (
+              <li key={label} className="effort-tip-row">
+                <span className="effort-tip-label">{label}</span>
+                <span className="effort-tip-text">{text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="effort-source">{EFFORT_SOURCE}</p>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div data-testid={`effort-${exerciseId}`} className="space-y-2 text-sm leading-6">
       {showMap ? <MuscleMap exerciseId={exerciseId} size={210} /> : null}
       <p><span className="font-medium">主肌群</span>　{guide.muscles}</p>
       {showDrive ? <p className="text-muted-foreground">{guide.drive}</p> : null}
-      <details>
+      <details defaultOpen={tipsOpen}>
         <summary className="cursor-pointer text-sm font-medium text-muted-foreground transition-colors hover:text-primary">发力技巧与体感</summary>
         <div className="mt-3 space-y-2">
           {rows.map(([label, text]) => (

@@ -9,7 +9,9 @@
 ## 云端（Supabase）与部署（Vercel）
 
 1. 复制 `.env.example` 为 `.env.local`，填入项目 URL 与 publishable key（secret key 只放服务端，不要提交到 Git）。
-2. 在 Supabase SQL Editor 执行 `supabase/migrations/001_app_states.sql`。
+2. 在 Supabase SQL Editor 依次执行：
+   - `supabase/migrations/001_app_states.sql`
+   - `supabase/migrations/002_session_photos_storage.sql`（训练记录附图私有桶）
 3. 建议在 Authentication → Providers → Email 里，开发阶段可关闭 **Confirm email**，否则注册后要先点邮箱链接。
 4. Authentication → URL Configuration：
    - Site URL：`http://localhost:43123`

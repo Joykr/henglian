@@ -40,7 +40,7 @@ export type Action =
   | { type: "set-day-mode"; mode: Mode; today: string }
   | { type: "set-week-mode"; mode: Mode; today: string }
   | { type: "clear-temporary"; today: string }
-  | { type: "patch-settings"; goal?: Goal; experience?: Experience; frequency?: Frequency; theme?: "light" | "dark"; setupDismissed?: boolean; sleepTarget?: string }
+  | { type: "patch-settings"; goal?: Goal; experience?: Experience; frequency?: Frequency; theme?: "light" | "dark"; setupDismissed?: boolean; sleepTarget?: string; trainingStartedOn?: string }
   | { type: "set-week-focus"; weekKey: string; weekday: number; focus: WeekFocusChoice | null }
   | { type: "clear-week-focus"; weekKey: string }
   | { type: "patch-exercise-pref"; exerciseId: string; patch: ExercisePreference }
@@ -82,6 +82,7 @@ export function initialState(nowIso = "1970-01-01T00:00:00.000Z"): AppState {
       exercisePrefs: {},
       setupDismissed: false,
       sleepTarget: DEFAULT_SLEEP_TARGET,
+      trainingStartedOn: "",
     },
     templates: [],
     sessions: [],
@@ -113,6 +114,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
           theme: action.theme ?? state.settings.theme,
           setupDismissed: action.setupDismissed ?? state.settings.setupDismissed,
           sleepTarget: action.sleepTarget ?? state.settings.sleepTarget,
+          trainingStartedOn: action.trainingStartedOn ?? state.settings.trainingStartedOn,
         },
       }, nowIso);
     case "set-week-focus": {

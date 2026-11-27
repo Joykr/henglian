@@ -55,19 +55,21 @@ export function ExercisePicker({
 
   return (
     <div data-testid={testId} data-mode-limit={modeLimit} className="rounded-2xl bg-secondary/35 p-3">
-      <div className="flex items-center justify-between gap-2 px-1">
-        <label className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground" htmlFor={`${testId}-search`}><SearchIcon className="size-3.5" />搜索动作</label>
-        <button type="button" className="inline-flex items-center gap-1 text-[11px] text-primary/80 hover:text-primary" onClick={clearFilters}><FilterIcon className="size-3.5" />清除筛选</button>
-      </div>
-      <div className="relative mt-2">
-        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <input
-          id={`${testId}-search`}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="动作名或肌群"
-          className="pill-input h-10 w-full pl-10 pr-3 text-sm outline-none transition-shadow focus:shadow-[0_0_0_2px_color-mix(in_oklch,var(--primary)_30%,transparent)]"
-        />
+      <div className="flex items-center gap-2">
+        <div className="relative min-w-0 flex-1">
+          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            id={`${testId}-search`}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索动作名或肌群"
+            aria-label="搜索动作"
+            className="pill-input h-10 w-full pl-10 pr-3 text-sm outline-none transition-shadow focus:shadow-[0_0_0_2px_color-mix(in_oklch,var(--primary)_30%,transparent)]"
+          />
+        </div>
+        <button type="button" className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full px-3 text-[11px] text-primary/80 hover:bg-primary/10 hover:text-primary" onClick={clearFilters}>
+          <FilterIcon className="size-3.5" />清除
+        </button>
       </div>
       <div className="no-scrollbar -mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="group" aria-label="部位">
         <Chip pressed={part === "all"} onClick={() => setPart("all")}>全部</Chip>

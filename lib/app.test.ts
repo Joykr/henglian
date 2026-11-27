@@ -563,7 +563,11 @@ describe("导入导出", () => {
     const timed = withSessionClock(real, "minutes", "25");
     expect(timed.elapsedMs).toBe(25 * 60_000);
     expect(validateCompletedEdit({ ...timed, elapsedMs: 0 }, TODAY).join("")).toContain("时长");
-    expect(validateCompletedEdit({ ...timed, exercises: [] }, TODAY).join("")).toContain("至少保留一个动作");
+    expect(validateCompletedEdit({ ...timed, exercises: [] }, TODAY)).toEqual([]);
+    expect(validateCompletedEdit({ ...timed, exercises: [], name: "" }, TODAY).join("")).toContain("名称");
+    const recovery = { ...timed, dayType: "recovery" as const, name: "恢复活动", exercises: [], elapsedMs: 0 };
+    expect(validateCompletedEdit(recovery, TODAY)).toEqual([]);
+    expect(validateCompletedEdit({ ...recovery, exercises: timed.exercises }, TODAY).join("")).toContain("恢复日");
     const travel = { ...timed, mode: "travel" as const };
     expect(validateCompletedEdit(travel, TODAY).join("")).toContain("哑铃");
     const saved = reduce(state, { type: "replace-session", session: timed, today: TODAY }, "2026-11-24T00:00:05.000Z");

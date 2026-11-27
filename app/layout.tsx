@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Mono } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import { AuthProvider } from "@/components/auth-provider";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { StoreProvider } from "@/components/store";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
+
+const digitFont = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-digit",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: { default: "衡练", template: "%s · 衡练" },
@@ -23,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="zh-CN">
+    <html lang="zh-CN" className={digitFont.variable}>
       <body className="antialiased">
         <TooltipProvider>
           <AuthProvider>

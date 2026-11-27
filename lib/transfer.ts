@@ -1,4 +1,4 @@
-import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type CompletedSession, type DayType, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type Mode, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
+import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type CompletedSession, type DayType, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type Mode, type SessionPhoto, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
 import { DEFAULT_SLEEP_TARGET, parseClock } from "@/lib/checkins";
 import { getExercise } from "@/lib/exercises";
 import { isValidDateString } from "@/lib/dates";
@@ -114,11 +114,19 @@ function readSettings(value: unknown, errors: string[]): Settings | null {
     theme: value.theme === "dark" ? "dark" : "light",
     setupDismissed: value.setupDismissed,
     sleepTarget: parseClock(String(value.sleepTarget ?? "")) !== null ? (value.sleepTarget as string) : DEFAULT_SLEEP_TARGET,
+    trainingStartedOn: readTrainingStartedOn(value.trainingStartedOn),
     dayOverrides,
     weekOverrides,
     weekFocus,
     exercisePrefs,
   };
+}
+
+/** 旧备份没有训练起点时当作未设置。 */
+function readTrainingStartedOn(value: unknown): string {
+  if (value == null || value === "") return "";
+  if (typeof value === "string" && isValidDateString(value)) return value;
+  return "";
 }
 
 /** 旧备份没有 exercisePrefs 时当作空对象；只接受已知动作和合法数值。 */
@@ -371,6 +379,8 @@ function readSession(value: unknown, errors: string[]): CompletedSession | null 
   }
   const exercises = readExerciseRecords(value.exercises, errors);
   if (!exercises) return null;
+  const photos = readSessionPhotos(value.photos, errors);
+  if (photos === undefined) return null;
   return {
     id: value.id,
     startedAt: value.startedAt,
@@ -384,8 +394,35 @@ function readSession(value: unknown, errors: string[]): CompletedSession | null 
     templateId: value.templateId as string | undefined,
     notes: value.notes,
     exercises,
+    ...(photos.length > 0 ? { photos } : {}),
     isSample: value.isSample,
   };
+}
+
+/** 旧备份没有 photos 时当作空数组；格式错误返回 undefined。 */
+function readSessionPhotos(value: unknown, errors: string[]): SessionPhoto[] | undefined {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    errors.push("训练图片必须是列表。");
+    return undefined;
+  }
+  if (value.length > 6) {
+    errors.push("一条训练最多 6 张图片。");
+    return undefined;
+  }
+  const photos: SessionPhoto[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || hasBadKey(item) || !isId(item.id) || typeof item.path !== "string" || item.path.length < 3 || item.path.length > 240 || !isIso(item.createdAt)) {
+      errors.push("训练图片格式无效。");
+      return undefined;
+    }
+    if (item.path.includes("..") || item.path.startsWith("/")) {
+      errors.push("训练图片路径无效。");
+      return undefined;
+    }
+    photos.push({ id: item.id, path: item.path, createdAt: item.createdAt });
+  }
+  return photos;
 }
 
 function readActive(value: unknown, errors: string[]): ActiveSession | null | undefined {
@@ -441,8 +478,8 @@ function readActive(value: unknown, errors: string[]): ActiveSession | null | un
 }
 
 function readExerciseRecords(value: unknown, errors: string[]): ExerciseRecord[] | null {
-  if (!Array.isArray(value) || value.length < 1 || value.length > 12) {
-    errors.push("每条训练需要 1 到 12 个动作。");
+  if (!Array.isArray(value) || value.length > 12) {
+    errors.push("每条训练最多 12 个动作。");
     return null;
   }
   const exercises: ExerciseRecord[] = [];

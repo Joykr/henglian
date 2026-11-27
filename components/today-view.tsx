@@ -2,16 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { GOAL_LABEL, GOAL_SUMMARY } from "@/lib/copy";
-import { formatLocalDate, isoWeekKey, parseLocalDate } from "@/lib/dates";
+import { MODE_LABEL } from "@/lib/copy";
+import { formatLocalDate, isoWeekKey, parseLocalDate, weekdayMon1 } from "@/lib/dates";
 import { getCoaching } from "@/lib/coaching";
 import { getExercise } from "@/lib/exercises";
-import { EffortGuide } from "@/components/effort-guide";
 import { DesignIcon, EquipmentIcon, SetsIcon } from "@/components/marks";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { resolveMode } from "@/lib/mode";
 import { buildFocusPlan, buildWorkout, FOCUS_LABEL, FOCUS_ORDER, isSessionFocus, recommendedWeek, WEEKDAY_LABELS, type SessionFocus } from "@/lib/programs";
-import { DEFAULT_DUMBBELL_KG, type Exercise, type PlannedExercise, type WeekFocusChoice } from "@/lib/types";
+import { DEFAULT_DUMBBELL_KG, type Exercise, type PlannedExercise, type Settings, type WeekFocusChoice } from "@/lib/types";
 import { draftToTemplate } from "@/lib/templates";
 import { createActiveSession, exerciseRecord, lastWeight, validateCompletedEdit } from "@/lib/session";
 import { createId } from "@/lib/format";
@@ -21,7 +20,9 @@ import { PoseSteps } from "@/components/pose-steps";
 import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AddRecordIcon, CheckIcon, InfoIcon, MoveDownIcon, MoveUpIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { AddExerciseIcon, AddRecordIcon, CheckIcon, EditIcon, InfoIcon, MoveDownIcon, MoveUpIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
+import { durationHeat, focusesFromSession } from "@/lib/session-display";
 import type { CompletedSession } from "@/lib/types";
 import type { DayPlan } from "@/lib/programs";
 
@@ -31,7 +32,13 @@ export function TodayView() {
   const today = new Date();
   const resolved = resolveMode(state.settings, today);
   const week = recommendedWeek(state.settings, today);
-  const doneDates = new Set(state.sessions.filter((session) => !session.isSample && session.dayType !== "recovery").map((session) => session.date));
+  const todayKey = formatLocalDate(today);
+  const trainingStartedOn = state.settings.trainingStartedOn || "";
+  const sessionsByDate = state.sessions.reduce<Record<string, typeof state.sessions>>((map, session) => {
+    if (session.isSample) return map;
+    (map[session.date] ??= []).push(session);
+    return map;
+  }, {});
   const weekKey = isoWeekKey(today);
   const weekFocus = state.settings.weekFocus?.[weekKey] ?? {};
   const [focus, setFocus] = useState<SessionFocus | "week">("week");
@@ -48,15 +55,24 @@ export function TodayView() {
   const [error, setError] = useState<string | undefined>();
   const [savedId, setSavedId] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [weekFocusOpen, setWeekFocusOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const selected = week.find((day) => day.date === selectedDate) ?? week.find((day) => day.isToday) ?? week[0];
   const activeFocus = focus === "week" ? selected.focus : focus;
-  const focusPlan = activeFocus
+  const selectedDaySessions = focus === "week" ? (sessionsByDate[selected.date] ?? []) : [];
+  const recordedTraining = selectedDaySessions.filter((session) => session.dayType !== "recovery");
+  const recordedRecoveryOnly = selectedDaySessions.length > 0 && recordedTraining.length === 0;
+  const recordedPlan = focus === "week" && recordedTraining.length > 0
+    ? dayPlanFromSessions(recordedTraining, state.settings)
+    : null;
+  const focusPlan = !recordedPlan && activeFocus
     ? buildFocusPlan(state.settings, focus === "week" ? parseLocalDate(selected.date) : today, activeFocus)
     : null;
-  const dayPlan = !activeFocus && focus === "week" && selected.kind === "train" && selected.dayType
+  const dayPlan = !recordedPlan && !activeFocus && focus === "week" && selected.kind === "train" && selected.dayType
     ? buildWorkout(state.settings, parseLocalDate(selected.date), selected.dayType)
     : null;
-  const shown = focusPlan ?? dayPlan;
+  const shown = recordedRecoveryOnly ? null : (recordedPlan ?? focusPlan ?? dayPlan);
+  const displayTitle = shown ? titleWithoutMode(shown.title) : "恢复日";
   const exercises = arranged ?? shown?.exercises ?? [];
   const detailExercise = detailId ? getExercise(detailId) : null;
   const detailIndex = detailId ? exercises.findIndex((item) => item.exerciseId === detailId) : -1;
@@ -65,7 +81,7 @@ export function TodayView() {
   useEffect(() => {
     setArranged(null);
     setSavedId(null);
-  }, [focus, selectedDate, activeFocus, state.settings.mode, state.settings.goal, state.settings.experience, state.settings.frequency, state.settings.weekFocus]);
+  }, [focus, selectedDate, activeFocus, recordedTraining.map((session) => session.id).join(","), state.settings.mode, state.settings.goal, state.settings.experience, state.settings.frequency, state.settings.weekFocus]);
 
   function moveLocal(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -224,79 +240,165 @@ export function TodayView() {
       </section>
       <section aria-label="本周建议">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm text-muted-foreground">本周 · {resolved.mode === "home" ? "居家" : "出差"}</h2>
-          <span className="text-xs text-muted-foreground">{weekKey}</span>
+          <h2 className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+            本周
+            <span
+              className="inline-flex items-center"
+              title={resolved.mode === "home" ? "居家" : "出差"}
+              aria-label={resolved.mode === "home" ? "居家" : "出差"}
+            >
+              <DesignIcon name={resolved.mode} className="size-5" />
+            </span>
+          </h2>
+          <button
+            type="button"
+            data-testid="week-focus-open"
+            aria-label="自定义本周部位"
+            title="自定义本周部位"
+            className="inline-flex size-8 items-center justify-center rounded-full text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => setWeekFocusOpen(true)}
+          >
+            <EditIcon className="size-4" />
+          </button>
         </div>
         <div className="soft-card mt-3 grid grid-cols-7 gap-0.5 rounded-3xl p-2 sm:gap-1.5 sm:p-3">
           {week.map((day, index) => {
             const chosen = focus === "week" && selected.date === day.date;
-            const done = doneDates.has(day.date);
+            const daySessions = sessionsByDate[day.date] ?? [];
+            const trainingSessions = daySessions.filter((session) => session.dayType !== "recovery");
+            const recoveryOnly = daySessions.length > 0 && trainingSessions.length === 0;
+            const trained = trainingSessions.length > 0;
+            const minutes = trainingSessions.reduce((total, session) => total + session.elapsedMs, 0) / 60000;
+            const heat = recoveryOnly ? 0 : durationHeat(minutes, trainingSessions.length);
+            const unlogged = Boolean(
+              trainingStartedOn
+              && day.date >= trainingStartedOn
+              && day.date <= todayKey
+              && daySessions.length === 0,
+            );
+            // 有记录时跟月历一致：恢复→休息态，训练→运动态；无记录才退回本周计划
+            const statusKind = recoveryOnly ? "rest" : trained ? "train" : day.kind;
+            const statusLabel = recoveryOnly ? "恢复" : trained ? "已训练" : unlogged ? "未记" : day.label;
             return (
               <button
                 key={day.date}
                 type="button"
                 data-testid={`week-day-${index + 1}`}
                 aria-pressed={chosen}
-                aria-label={`周${WEEKDAY_LABELS[index]}${day.isToday ? " 今天" : ""} ${day.label}${done ? " 已完成" : ""}`}
-                title={day.label}
-                className={`group relative flex min-h-[4.5rem] flex-col items-center justify-start rounded-2xl px-0.5 py-2 text-center transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[5rem] sm:px-1 ${chosen ? "bg-primary text-primary-foreground shadow-[0_8px_20px_-10px_var(--primary)]" : day.isToday ? "bg-primary/[0.07] text-primary" : "text-muted-foreground hover:bg-secondary/50"}`}
+                aria-label={`周${WEEKDAY_LABELS[index]}${day.isToday ? " 今天" : ""} ${statusLabel}`}
+                title={statusLabel}
+                data-heat={heat || undefined}
+                data-kind={recoveryOnly ? "recovery" : undefined}
+                className={`group relative flex min-h-[4.5rem] flex-col items-center justify-start rounded-2xl px-0.5 py-2 text-center transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[5rem] sm:px-1 ${
+                  chosen && !day.isToday
+                    ? "bg-primary text-primary-foreground shadow-[0_8px_20px_-10px_var(--primary)]"
+                    : recoveryOnly
+                      ? "bg-card text-muted-foreground hover:bg-secondary/40"
+                      : trained
+                        ? "bg-primary/[0.1] text-foreground hover:bg-primary/[0.14]"
+                        : unlogged && !day.isToday
+                          ? "bg-primary/[0.06] text-foreground hover:bg-primary/[0.1]"
+                          : "bg-transparent text-muted-foreground hover:bg-secondary/50"
+                }`}
                 onClick={() => { setFocus("week"); setSelectedDate(day.date); }}
               >
-                <span className={`block whitespace-nowrap text-[10px] sm:text-xs ${day.isToday ? "font-semibold" : ""}`}>周{WEEKDAY_LABELS[index]}</span>
+                <span className={`block whitespace-nowrap text-[10px] sm:text-xs ${day.isToday ? "rounded-full bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground" : ""}`}>周{WEEKDAY_LABELS[index]}</span>
                 <DesignIcon
-                  name={day.kind === "train" ? "sport" : "rest"}
-                  selected={chosen}
-                  className={`mx-auto mt-1.5 size-7 sm:size-9 ${chosen ? "" : day.kind === "rest" ? "opacity-65 saturate-50" : ""}`}
+                  name={statusKind === "train" ? "sport" : "rest"}
+                  selected={chosen && !day.isToday}
+                  className={`mx-auto mt-1.5 size-7 sm:size-9 ${chosen && !day.isToday ? "" : statusKind === "rest" ? "opacity-65 saturate-50" : ""}`}
                 />
-                {day.isToday ? <span aria-hidden="true" className={`mt-1 text-[9px] font-medium ${chosen ? "text-primary-foreground/80" : "text-primary"}`}>今天</span> : null}
-                {done ? <span aria-hidden="true" className={`absolute right-1 top-1 flex size-3.5 items-center justify-center rounded-full ${chosen ? "bg-primary-foreground/25 text-primary-foreground" : "bg-primary text-primary-foreground"}`}><CheckIcon className="size-2.5" /></span> : null}
               </button>
             );
           })}
         </div>
-        <details data-testid="week-focus-editor" className="soft-card mt-3 rounded-2xl p-4">
-          <summary className="cursor-pointer text-sm font-medium">自定义本周部位</summary>
-          <p className="mt-2 text-xs text-muted-foreground" title="按推荐=还原当天默认；恢复=当天休息。只改本周。">只改本周（{weekKey}），不影响以后。</p>
-          <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-            {week.map((day, index) => (
-              <label key={day.date} className="block text-xs">
-                <span className="mb-1 block text-muted-foreground">周{WEEKDAY_LABELS[index]}</span>
-                <select
-                  data-testid={`week-focus-${index + 1}`}
-                  aria-label={`周${WEEKDAY_LABELS[index]}训练部位`}
-                  value={weekFocus[String(index + 1)] ?? ""}
-                  onChange={(event) => changeWeekFocus(index + 1, event.target.value)}
-                  className="h-9 w-full rounded-lg border border-foreground/15 bg-background px-2 text-xs"
-                >
-                  <option value="">按推荐</option>
-                  <option value="rest">恢复</option>
-                  {FOCUS_ORDER.map((item) => <option key={item} value={item}>{FOCUS_LABEL[item]}</option>)}
-                </select>
-              </label>
-            ))}
-          </div>
-          <div className="mt-3 flex flex-wrap justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-9"
-              disabled={Object.keys(weekFocus).length === 0}
-              onClick={() => dispatch({ type: "clear-week-focus", weekKey })}
-            >恢复本周默认</Button>
-          </div>
-        </details>
+        <Dialog open={weekFocusOpen} onOpenChange={setWeekFocusOpen}>
+          <DialogContent data-testid="week-focus-editor" className="sm:max-w-lg" showCloseButton>
+            <DialogHeader>
+              <DialogTitle>自定义本周部位</DialogTitle>
+              <DialogDescription>只改本周未记录的日子。月历里已有训练或恢复记录的日子会锁定，与日历状态一致。</DialogDescription>
+            </DialogHeader>
+            <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+              {week.map((day, index) => {
+                const daySessions = sessionsByDate[day.date] ?? [];
+                const trainingSessions = daySessions.filter((session) => session.dayType !== "recovery");
+                const recoveryOnly = daySessions.length > 0 && trainingSessions.length === 0;
+                const trained = trainingSessions.length > 0;
+                const locked = daySessions.length > 0;
+                const lockedLabel = recoveryOnly
+                  ? "恢复 · 已记"
+                  : trained
+                    ? (trainingSessions[0]?.name || "已训练")
+                    : "已记";
+                return (
+                  <label key={day.date} className={`block text-xs ${locked ? "opacity-60" : ""}`}>
+                    <span className="mb-1 flex items-center gap-1 text-muted-foreground">
+                      周{WEEKDAY_LABELS[index]}
+                      {locked ? (
+                        <DesignIcon
+                          name={recoveryOnly ? "rest" : "sport"}
+                          className="size-3.5 opacity-80"
+                        />
+                      ) : null}
+                    </span>
+                    {locked ? (
+                      <div
+                        data-testid={`week-focus-${index + 1}`}
+                        aria-label={`周${WEEKDAY_LABELS[index]}已有月历记录，不可改`}
+                        title="月历已有记录，不可再改本周计划"
+                        className="flex h-9 w-full items-center rounded-lg border border-foreground/10 bg-secondary/50 px-2 text-[11px] text-foreground/70"
+                      >
+                        <span className="truncate">{lockedLabel}</span>
+                      </div>
+                    ) : (
+                      <select
+                        data-testid={`week-focus-${index + 1}`}
+                        aria-label={`周${WEEKDAY_LABELS[index]}训练部位`}
+                        value={weekFocus[String(index + 1)] ?? ""}
+                        onChange={(event) => changeWeekFocus(index + 1, event.target.value)}
+                        className="h-9 w-full rounded-lg border border-foreground/15 bg-background px-2 text-xs"
+                      >
+                        <option value="">按推荐</option>
+                        <option value="rest">恢复</option>
+                        {FOCUS_ORDER.map((item) => <option key={item} value={item}>{FOCUS_LABEL[item]}</option>)}
+                      </select>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="h-9"
+                disabled={Object.keys(weekFocus).length === 0}
+                onClick={() => dispatch({ type: "clear-week-focus", weekKey })}
+              >恢复本周默认</Button>
+              <Button type="button" className="h-9" onClick={() => setWeekFocusOpen(false)}>完成</Button>
+            </div>
+          </DialogContent>
+        </Dialog>
       </section>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
+      <div>
         <article key={`${focus}-${selectedDate}`} className="soft-card min-w-0 animate-in fade-in-0 slide-in-from-bottom-1 rounded-3xl p-5 duration-200 ease-out motion-reduce:animate-none sm:p-6">
-          <p className="text-xs text-muted-foreground">{resolved.mode === "home" ? "居家版 · 哑铃" : "出差版 · 徒手"}{focus === "week" ? ` · 周${WEEKDAY_LABELS[selected.weekday - 1]}` : ""}</p>
-          <h2 className="mt-1 font-heading text-3xl">{shown ? shown.title : "恢复日"}</h2>
-          {shown?.summary ? <p className="mt-2 text-sm text-muted-foreground">{shown.summary}</p> : <p className="mt-2 text-sm text-muted-foreground">休息日。可以点其他训练日，或直接选部位。</p>}
-          {shown ? (
-            <p
-              className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted-foreground"
-              title={`组数和单只重量（不是两只合计）可直接改，聚焦后按 ↑/↓ 微调。单只默认 ${DEFAULT_DUMBBELL_KG} kg，历史记录会沿用上次重量；次数与组间休息沿用推荐值。`}
-            ><InfoIcon className="size-3.5 text-primary" />组数 / 单只可直接改 · ↑↓ 调整</p>
-          ) : null}
+          <div className="flex items-center gap-2.5">
+            <h2 className="min-w-0 flex-1 font-heading text-[1.65rem] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
+              {displayTitle}
+            </h2>
+            {shown ? (
+              <button
+                type="button"
+                data-testid="today-picker-open"
+                aria-label="从动作库加入"
+                title="从动作库加入"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95"
+                onClick={() => setPickerOpen(true)}
+              >
+                <AddExerciseIcon className="size-[1.15rem]" />
+              </button>
+            ) : null}
+          </div>
           {shown ? (
             <ol className="mt-5 space-y-3">
               {exercises.map((item, index) => {
@@ -320,7 +422,7 @@ export function TodayView() {
                     }}
                     className="workout-card cursor-grab rounded-2xl px-3 py-3.5 pl-5 text-sm active:cursor-grabbing sm:px-5"
                   >
-                    <div className="flex min-w-0 flex-wrap items-start gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
                       <button
                         type="button"
                         data-testid={`today-detail-${exercise.id}`}
@@ -343,32 +445,25 @@ export function TodayView() {
                           </span>
                         </span>
                       </button>
-                      <div className="flex min-w-0 shrink-0 basis-full flex-wrap items-center justify-end gap-2 sm:basis-auto">
-                        <PrescriptionList
-                          item={item}
-                          exercise={exercise}
-                          weight={displayWeight(exercise.id, item.weightKg)}
-                          onPatch={(patch) => changePrescription(index, patch)}
-                        />
-                        <span className="inline-flex shrink-0 items-center gap-0.5">
-                          <MoveButton label={`上移${exercise.name}`} tip="上移" disabled={index === 0} onClick={() => moveLocal(index, -1)}><MoveUpIcon className="size-4" /></MoveButton>
-                          <MoveButton label={`下移${exercise.name}`} tip="下移" disabled={index === exercises.length - 1} onClick={() => moveLocal(index, 1)}><MoveDownIcon className="size-4" /></MoveButton>
-                          <MoveButton label={`移除${exercise.name}`} tip="移除" tone="danger" onClick={() => { setArranged(exercises.filter((_, itemIndex) => itemIndex !== index)); setSavedId(null); }}><TrashIcon className="size-4" /></MoveButton>
-                        </span>
-                      </div>
                     </div>
                     {coaching?.drive ? (
                       <p className="mt-2.5 rounded-xl bg-primary/[0.06] px-3 py-2.5 text-sm font-semibold leading-6 text-foreground">
                         {coaching.drive}
                       </p>
                     ) : null}
-                    <details className="group/tip mt-2.5 border-t border-foreground/[0.06] pt-2.5">
-                      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-primary">
-                        <InfoIcon className="size-3.5" />发力要点
-                        <MoveDownIcon className="size-3.5 transition-transform duration-200 group-open/tip:rotate-180" />
-                      </summary>
-                      <div className="mt-3"><EffortGuide exerciseId={exercise.id} showMap={false} legacy /></div>
-                    </details>
+                    <div className="mt-2.5 flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-foreground/[0.06] pt-2.5">
+                      <PrescriptionList
+                        item={item}
+                        exercise={exercise}
+                        weight={displayWeight(exercise.id, item.weightKg)}
+                        onPatch={(patch) => changePrescription(index, patch)}
+                      />
+                      <span className="inline-flex shrink-0 items-center gap-0.5">
+                        <MoveButton label={`上移${exercise.name}`} tip="上移" disabled={index === 0} onClick={() => moveLocal(index, -1)}><MoveUpIcon className="size-4" /></MoveButton>
+                        <MoveButton label={`下移${exercise.name}`} tip="下移" disabled={index === exercises.length - 1} onClick={() => moveLocal(index, 1)}><MoveDownIcon className="size-4" /></MoveButton>
+                        <MoveButton label={`移除${exercise.name}`} tip="移除" tone="danger" onClick={() => { setArranged(exercises.filter((_, itemIndex) => itemIndex !== index)); setSavedId(null); }}><TrashIcon className="size-4" /></MoveButton>
+                      </span>
+                    </div>
                     {state.settings.exercisePrefs[exercise.id] ? (
                       <button
                         type="button"
@@ -382,10 +477,10 @@ export function TodayView() {
               })}
             </ol>
           ) : null}
-          {shown ? (
-            <details className="soft-card mt-4 rounded-2xl p-4">
-              <summary className="cursor-pointer text-sm font-medium">从动作库加入</summary>
-              <div className="mt-3">
+          <Drawer open={pickerOpen && Boolean(shown)} onOpenChange={setPickerOpen}>
+            <DrawerContent data-testid="today-picker-drawer" className="gap-0">
+              <DrawerTitle className="sr-only">从动作库加入</DrawerTitle>
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 pt-1">
                 <ExercisePicker
                   testId="today-picker"
                   modeLimit={resolved.mode === "travel" ? "travel" : "any"}
@@ -393,14 +488,16 @@ export function TodayView() {
                   onAdd={(exercise) => {
                     if (exercises.some((item) => item.exerciseId === exercise.id) || exercises.length >= 8) return;
                     const base = exercises[0];
-                    if (!base) return;
-                    setArranged([...exercises, { ...base, exerciseId: exercise.id, role: "assist" }]);
+                    const nextItem = base
+                      ? { ...base, exerciseId: exercise.id, role: "assist" as const }
+                      : { exerciseId: exercise.id, sets: 3, reps: 12, restSec: 60, role: "assist" as const };
+                    setArranged([...exercises, nextItem]);
                     setSavedId(null);
                   }}
                 />
               </div>
-            </details>
-          ) : null}
+            </DrawerContent>
+          </Drawer>
           {shown && shown.notes.length > 0 ? (
             <details className="mt-4">
               <summary className="cursor-pointer text-sm text-muted-foreground">安排说明</summary>
@@ -411,7 +508,14 @@ export function TodayView() {
           <div className="mt-5 flex flex-wrap gap-2">
             {shown ? (
               <>
-                <Button type="button" className="h-10 px-4" data-testid="start-workout" onClick={() => start(shown, withEffectiveWeights(exercises))} disabled={Boolean(state.active)}>开始训练</Button>
+                <Button
+                  type="button"
+                  className="h-10 px-4"
+                  data-testid="start-workout"
+                  title={recordedTraining.length > 0 ? "这一天已有训练记录" : undefined}
+                  onClick={() => start(shown, withEffectiveWeights(exercises))}
+                  disabled={Boolean(state.active) || recordedTraining.length > 0}
+                >开始训练</Button>
                 <Button
                   type="button"
                   variant="secondary"
@@ -457,12 +561,6 @@ export function TodayView() {
           ) : null}
           {shown ? <p className="mt-3 text-xs text-muted-foreground">约 {shown.estimatedMin} 分钟</p> : null}
         </article>
-        <aside>
-          <details className="soft-card rounded-3xl p-5">
-            <summary className="cursor-pointer text-sm font-medium">{GOAL_LABEL[state.settings.goal]}的组数参考</summary>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">{GOAL_SUMMARY[state.settings.goal]}</p>
-          </details>
-        </aside>
       </div>
       <Dialog open={Boolean(detailExercise)} onOpenChange={(open) => { if (!open) setDetailId(null); }}>
         <DialogContent data-testid="today-exercise-detail-dialog" className="max-h-[88vh] overflow-y-auto sm:max-w-2xl">
@@ -519,6 +617,91 @@ export function TodayView() {
       </Dialog>
     </div>
   );
+}
+
+function titleWithoutMode(title: string): string {
+  return title
+    .replace(` · ${MODE_LABEL.home}`, "")
+    .replace(` · ${MODE_LABEL.travel}`, "")
+    .replace(/ · 居家$/, "")
+    .replace(/ · 出差$/, "")
+    .trim();
+}
+
+function recordsToPlanned(session: CompletedSession): PlannedExercise[] {
+  return session.exercises.map((exercise, index) => {
+    const firstDone = exercise.sets.find((set) => set.done) ?? exercise.sets[0];
+    return {
+      exerciseId: exercise.exerciseId,
+      sets: Math.max(1, exercise.sets.length),
+      reps: firstDone?.actualReps ?? firstDone?.targetReps,
+      durationSec: firstDone?.actualSec ?? firstDone?.targetSec,
+      restSec: exercise.restSec,
+      weightKg: firstDone?.weightKg,
+      role: index === 0 ? "main" : "assist",
+    };
+  });
+}
+
+/** 只记了部位、没有细记动作时，按部位各抽几条推荐动作展示。 */
+function suggestFromRecordedParts(sessions: CompletedSession[], settings: Settings): PlannedExercise[] {
+  const date = parseLocalDate(sessions[0].date);
+  const focuses: SessionFocus[] = [];
+  for (const session of sessions) {
+    for (const focus of focusesFromSession(session)) {
+      if (!focuses.includes(focus)) focuses.push(focus);
+    }
+  }
+  const picked: PlannedExercise[] = [];
+  const seen = new Set<string>();
+  if (focuses.length > 0) {
+    const perFocus = focuses.length === 1 ? 5 : focuses.length === 2 ? 3 : 2;
+    for (const focus of focuses) {
+      const plan = buildFocusPlan(settings, date, focus);
+      for (const item of plan.exercises.slice(0, perFocus)) {
+        if (seen.has(item.exerciseId) || picked.length >= 8) continue;
+        seen.add(item.exerciseId);
+        picked.push({ ...item, role: picked.length === 0 ? "main" : "assist" });
+      }
+    }
+    return picked;
+  }
+  const dayType = sessions[0].dayType;
+  if (dayType !== "recovery" && dayType !== "custom") {
+    return buildWorkout(settings, date, dayType).exercises.slice(0, 5).map((item, index) => ({
+      ...item,
+      role: index === 0 ? "main" : "assist",
+    }));
+  }
+  return [];
+}
+
+function dayPlanFromSessions(sessions: CompletedSession[], settings: Settings): DayPlan {
+  const primary = sessions[0];
+  const detailed = sessions.flatMap(recordsToPlanned);
+  const exercises = detailed.length > 0 ? detailed : suggestFromRecordedParts(sessions, settings);
+  const names = [...new Set(sessions.map((session) => titleWithoutMode(session.name || "")).filter(Boolean))];
+  return {
+    date: primary.date,
+    weekday: weekdayMon1(parseLocalDate(primary.date)),
+    mode: primary.mode,
+    modeSource: "default",
+    goal: primary.goal,
+    experience: settings.experience,
+    frequency: settings.frequency,
+    kind: "train",
+    dayType: primary.dayType,
+    lighter: false,
+    title: names.join("、") || "已记录训练",
+    summary: "",
+    notes: detailed.length === 0 && exercises.length > 0
+      ? ["当天只记了部位，下面按部位给出相关推荐动作，可直接改组数或开练。"]
+      : [],
+    exercises,
+    estimatedMin: detailed.length > 0
+      ? Math.max(1, Math.round(sessions.reduce((total, session) => total + session.elapsedMs, 0) / 60000))
+      : Math.max(1, Math.round(exercises.length * 4)),
+  };
 }
 
 function Tip({ label }: { label: string }) {

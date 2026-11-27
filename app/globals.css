@@ -170,10 +170,386 @@
   background: transparent;
 }
 
-.heat-1 { background: color-mix(in oklch, var(--primary) 28%, var(--card)); }
-.heat-2 { background: color-mix(in oklch, var(--primary) 48%, var(--card)); }
-.heat-3 { background: color-mix(in oklch, var(--primary) 68%, var(--card)); color: var(--primary-foreground); }
-.heat-4 { background: var(--primary); color: var(--primary-foreground); }
+/* 月历绿阶色样（图例用） */
+.heat-1 { background: color-mix(in oklch, var(--primary) 22%, var(--card)); }
+.heat-2 { background: color-mix(in oklch, var(--primary) 40%, var(--card)); }
+.heat-3 { background: color-mix(in oklch, var(--primary) 58%, var(--card)); }
+.heat-4 { background: color-mix(in oklch, var(--primary) 78%, var(--card)); }
+/* 今日页本周条：与月历绿阶对齐的浅色热力底 */
+.week-heat-1 { background: color-mix(in oklch, var(--primary) 12%, var(--card)); }
+.week-heat-2 { background: color-mix(in oklch, var(--primary) 20%, var(--card)); }
+.week-heat-3 { background: color-mix(in oklch, var(--primary) 30%, var(--card)); }
+.week-heat-4 { background: color-mix(in oklch, var(--primary) 42%, var(--card)); }
+
+/* 月历顶栏：月份切换 + 摘要同一行玻璃条 */
+.cal-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.4rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--card) 58%, transparent);
+  backdrop-filter: blur(16px) saturate(145%);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 55%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 5%, transparent),
+    0 8px 22px -16px color-mix(in oklch, var(--foreground) 22%, transparent);
+}
+.cal-month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.cal-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 999px;
+  color: color-mix(in oklch, var(--foreground) 58%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in oklch, white 42%, transparent), transparent 62%),
+    color-mix(in oklch, var(--card) 78%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 72%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 7%, transparent),
+    0 2px 8px -4px color-mix(in oklch, var(--foreground) 20%, transparent);
+  cursor: pointer;
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+.cal-nav-btn:hover {
+  color: var(--primary);
+  background:
+    linear-gradient(180deg, color-mix(in oklch, white 55%, transparent), transparent 60%),
+    color-mix(in oklch, var(--primary) 10%, var(--card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 78%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 22%, transparent),
+    0 4px 12px -5px color-mix(in oklch, var(--primary) 28%, transparent);
+  transform: translateY(-0.5px);
+}
+.cal-nav-btn:active {
+  transform: scale(0.94);
+  box-shadow:
+    inset 0 1px 2px color-mix(in oklch, var(--foreground) 10%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent);
+}
+.cal-nav-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 70%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 40%, transparent),
+    0 0 0 3px color-mix(in oklch, var(--primary) 16%, transparent);
+}
+.cal-month-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 5.75rem;
+  padding: 0 0.35rem;
+  line-height: 1.05;
+  user-select: none;
+}
+.cal-month-year {
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-indent: 0.16em;
+  color: color-mix(in oklch, var(--muted-foreground) 92%, transparent);
+}
+.cal-month-name {
+  margin-top: 0.12rem;
+  font-family: var(--app-heading);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklch, var(--foreground) 92%, transparent);
+}
+.cal-today-chip {
+  height: 1.85rem;
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  border: 0;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 9%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent);
+  cursor: pointer;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+.cal-today-chip:hover {
+  background: color-mix(in oklch, var(--primary) 14%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent);
+}
+.cal-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  border-radius: 9999px;
+  padding: 0.28rem 0.65rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  color: color-mix(in oklch, var(--foreground) 62%, transparent);
+  background: color-mix(in oklch, var(--background) 42%, transparent);
+}
+/* 已练天数：标签 + 绿色数字字体（无底无边） */
+.cal-start {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  border: 0;
+  border-radius: 0;
+  padding: 0.2rem 0.15rem;
+  cursor: pointer;
+  color: color-mix(in oklch, var(--foreground) 70%, transparent);
+  background: transparent;
+  box-shadow: none;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+.cal-start:hover {
+  opacity: 0.82;
+}
+.cal-start.is-empty {
+  color: var(--primary);
+}
+.cal-start-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: color-mix(in oklch, var(--muted-foreground) 95%, transparent);
+}
+.cal-start.is-empty .cal-start-label {
+  letter-spacing: 0.06em;
+  color: inherit;
+}
+.cal-start-date {
+  font-family: var(--font-digit), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: var(--primary);
+}
+.cal-start-unit {
+  margin-left: 0.12em;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: color-mix(in oklch, var(--primary) 72%, transparent);
+}
+
+/* 月历舞台：柔和底色，让格子毛玻璃有景可透 */
+.cal-month-stage {
+  background:
+    radial-gradient(ellipse 80% 60% at 12% 8%, color-mix(in oklch, var(--primary) 14%, transparent), transparent 58%),
+    radial-gradient(ellipse 70% 55% at 88% 92%, color-mix(in oklch, var(--primary) 10%, transparent), transparent 52%),
+    linear-gradient(180deg, color-mix(in oklch, var(--card) 82%, var(--background)), color-mix(in oklch, var(--background) 70%, var(--card)));
+}
+
+/* 星期行：轻字重 + 宽字距，像日历眉题 */
+.cal-weekday {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: color-mix(in oklch, var(--muted-foreground) 88%, transparent);
+}
+/* 格子内日期数字：小徽标，今日实心，其余轻描 */
+.cal-dayhead {
+  min-height: 1.4rem;
+}
+.cal-daynum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.28rem;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: color-mix(in oklch, var(--foreground) 72%, transparent);
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+@media (min-width: 640px) {
+  .cal-daynum {
+    min-width: 1.5rem;
+    height: 1.5rem;
+    font-size: 12px;
+  }
+}
+.cal-glass[data-phase="before"] .cal-daynum,
+.cal-glass[data-phase="future"] .cal-daynum {
+  color: color-mix(in oklch, var(--foreground) 48%, transparent);
+  font-weight: 500;
+}
+.cal-glass[data-phase="start"] .cal-daynum:not(.is-today) {
+  color: color-mix(in oklch, var(--primary) 78%, var(--foreground));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 28%, transparent);
+  background: color-mix(in oklch, var(--primary) 8%, transparent);
+}
+.cal-daynum.is-today {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+  box-shadow:
+    0 1px 0 color-mix(in oklch, white 28%, transparent),
+    0 3px 10px -4px color-mix(in oklch, var(--primary) 55%, transparent);
+}
+/* 月历格子：毛玻璃；设起点后「坚持区间」用鼠尾草绿晕，不再纯白 */
+.cal-glass {
+  position: relative;
+  isolation: isolate;
+  /* 避免中文标签/图标底部被裁切；圆角由伪元素自身圆角承担 */
+  overflow: visible;
+  background: color-mix(in oklch, var(--card) 52%, transparent);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 58%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 5%, transparent),
+    0 4px 14px -10px color-mix(in oklch, var(--foreground) 16%, transparent);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease,
+    background-color 200ms ease,
+    opacity 180ms ease;
+}
+.cal-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: transparent;
+  transition: background-color 220ms ease, opacity 220ms ease;
+  pointer-events: none;
+}
+.cal-glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: background 220ms ease, opacity 220ms ease;
+}
+/* 起点前：更淡、偏空，弱存在感 */
+.cal-glass[data-phase="before"] {
+  background: color-mix(in oklch, var(--card) 70%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 40%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 3.5%, transparent);
+}
+.cal-glass[data-phase="before"]::after {
+  background: color-mix(in oklch, var(--foreground) 2.5%, transparent);
+}
+/* 坚持区间（起点→今天，含空日）：淡鼠尾草绿 */
+.cal-glass[data-phase="active"] {
+  background: color-mix(in oklch, var(--primary) 11%, color-mix(in oklch, var(--card) 42%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 50%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 10%, transparent),
+    0 4px 14px -10px color-mix(in oklch, var(--primary) 14%, transparent);
+}
+.cal-glass[data-phase="active"]::after {
+  background:
+    linear-gradient(160deg, color-mix(in oklch, var(--primary) 14%, transparent), transparent 58%),
+    color-mix(in oklch, var(--primary) 6%, transparent);
+}
+/* 起点当天：鼠尾草绿 + 左侧起点条 */
+.cal-glass[data-phase="start"] {
+  background: color-mix(in oklch, var(--primary) 16%, color-mix(in oklch, var(--card) 40%, transparent));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 52%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 16%, transparent),
+    0 4px 14px -10px color-mix(in oklch, var(--primary) 18%, transparent);
+}
+.cal-glass[data-phase="start"]::after {
+  background:
+    linear-gradient(90deg, color-mix(in oklch, var(--primary) 28%, transparent), transparent 28%),
+    linear-gradient(165deg, color-mix(in oklch, var(--primary) 18%, transparent), transparent 60%);
+}
+/* 今日之后：纯白格子 */
+.cal-glass[data-phase="future"] {
+  background: var(--card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+.cal-glass[data-phase="future"]::after {
+  background: transparent;
+}
+.cal-glass[data-phase="future"]:hover {
+  transform: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+.cal-glass:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 70%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent),
+    0 10px 22px -12px color-mix(in oklch, var(--primary) 28%, transparent);
+}
+/* 有训练时绿阶叠在 phase 底色之上 */
+.cal-glass[data-heat="1"]::before { background: color-mix(in oklch, var(--primary) 16%, transparent); }
+.cal-glass[data-heat="2"]::before { background: color-mix(in oklch, var(--primary) 28%, transparent); }
+.cal-glass[data-heat="3"]::before { background: color-mix(in oklch, var(--primary) 42%, transparent); }
+.cal-glass[data-heat="4"]::before { background: color-mix(in oklch, var(--primary) 58%, transparent); }
+/* 恢复日：纯白底，和运动绿热力区分 */
+.cal-glass[data-kind="recovery"] {
+  background: var(--card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+.cal-glass[data-kind="recovery"]::after {
+  background: transparent;
+}
+.cal-glass[data-kind="recovery"]::before {
+  background: transparent;
+}
+.cal-glass[data-kind="recovery"]:hover {
+  transform: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+.recovery-swatch {
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+.cal-glass[data-selected="true"] {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 55%, transparent),
+    inset 0 0 0 1.5px color-mix(in oklch, var(--primary) 55%, transparent),
+    0 0 0 3px color-mix(in oklch, var(--primary) 14%, transparent),
+    0 10px 24px -12px color-mix(in oklch, var(--primary) 32%, transparent);
+}
+.cal-glass[data-today="true"]:not([data-selected="true"]) {
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 62%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 32%, transparent),
+    0 6px 18px -12px color-mix(in oklch, var(--foreground) 14%, transparent);
+}
 
 /* ===== 专业版视觉系统：去线留白 / 字重分级 / 组件集成 ===== */
 
@@ -389,6 +765,108 @@
   width: 3px;
   border-radius: 0 3px 3px 0;
   background: linear-gradient(to bottom, var(--primary), color-mix(in oklch, var(--primary) 40%, transparent));
+}
+
+/* 发力要点弹框内容 */
+.effort-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.55rem;
+  font-size: 11px;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+}
+.effort-panel > * + * {
+  margin-top: 0;
+}
+.effort-drive {
+  margin: 0;
+  border-radius: 1rem;
+  padding: 0.9rem 1.05rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.55;
+  color: color-mix(in oklch, var(--foreground) 92%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in oklch, var(--primary) 10%, transparent), transparent 62%),
+    color-mix(in oklch, var(--primary) 5%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 12%, transparent);
+}
+.effort-tips {
+  border-radius: 1.05rem;
+  padding: 1rem 1.05rem 1.05rem;
+  background: color-mix(in oklch, var(--secondary) 55%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+.effort-tips-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+.effort-tips-kicker {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--primary) 78%, transparent);
+}
+.effort-tips-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: color-mix(in oklch, var(--foreground) 92%, transparent);
+}
+.effort-tips-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.75rem;
+}
+.effort-tip-row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+.effort-tip-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+.effort-tip-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.35rem;
+  border-radius: 999px;
+  padding: 0.1rem 0.35rem;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
+}
+.effort-tip-text {
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: color-mix(in oklch, var(--foreground) 72%, transparent);
+}
+.effort-source {
+  margin: 0.85rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid color-mix(in oklch, var(--foreground) 7%, transparent);
+  font-size: 10px;
+  line-height: 1.5;
+  color: color-mix(in oklch, var(--muted-foreground) 88%, transparent);
 }
 
 /* 安全提示微型警告条 */

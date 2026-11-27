@@ -17,6 +17,16 @@ export function formatDuration(ms: number): string {
   return minutes ? `${hours} 小时 ${minutes} 分钟` : `${hours} 小时`;
 }
 
+/** 月历格子用的短时长，如 45′、1h20′。 */
+export function formatCompactDuration(ms: number): string {
+  const totalMin = Math.max(0, Math.round(ms / 60000));
+  if (totalMin < 1) return "<1′";
+  if (totalMin < 60) return `${totalMin}′`;
+  const hours = Math.floor(totalMin / 60);
+  const minutes = totalMin % 60;
+  return minutes ? `${hours}h${minutes}′` : `${hours}h`;
+}
+
 export function targetLabel(
   timed: boolean,
   perSide: boolean,

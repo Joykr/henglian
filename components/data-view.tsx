@@ -116,6 +116,7 @@ export function DataView() {
           <Preference label="每周次数" value={FREQUENCY_LABEL[settings.frequency]} />
           <Preference label="当前模式" value={MODE_LABEL[resolved.mode]} />
           <Preference label="早睡目标" value={settings.sleepTarget || "未设置"} />
+          <Preference label="训练起点" value={settings.trainingStartedOn || "未设置"} />
         </dl>
       </section>
 

@@ -23,7 +23,8 @@ const NAV = [
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { ready, warning, state, dispatch } = useStore();
+  const isLogin = pathname === "/login";
+  const { ready, warning, syncing, state, dispatch } = useStore();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   // 点击后先高亮目标 tab，不等路由响应，避免切换时的“卡住没反应”。
@@ -36,7 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // 空闲时把五个 tab 的页面代码提前取回来，首次切换也不用等按需加载。
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || isLogin) return;
     const queue = NAV.map((item) => item.href).filter((href) => href !== pathname);
     let cancelled = false;
     let handle = 0;
@@ -49,13 +50,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     handle = scheduleIdle(runNext);
     return () => { cancelled = true; cancelIdle(handle); };
-  }, [pathname, ready, router]);
+  }, [isLogin, pathname, ready, router]);
 
   useEffect(() => {
+    if (isLogin) return;
     document.documentElement.classList.toggle("dark", state.settings.theme === "dark");
-  }, [state.settings.theme]);
+  }, [isLogin, state.settings.theme]);
   const active = state.active;
   const elapsed = active ? elapsedMs(active.segments, Date.now(), active.status) : 0;
+
+  if (isLogin) {
+    return <div className="min-h-screen bg-background">{children}</div>;
+  }
 
   return (
     <div className="min-h-screen">
@@ -108,6 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           </header>
           {warning ? <p className="mx-4 mt-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive lg:mx-8" role="status">{warning}</p> : null}
+          {syncing ? <p className="mx-4 mt-2 text-xs text-muted-foreground lg:mx-8" role="status">正在同步到云端…</p> : null}
           {active ? (
             <div className="mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground lg:mx-8">
               <p className="inline-flex items-center gap-2 text-sm"><PlayIcon className="size-4" />{active.status === "paused" ? "已暂停" : "训练中"} · {formatClock(elapsed)}</p>
@@ -115,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           ) : null}
           <main id="main" className="px-4 py-6 pb-28 lg:px-8 lg:pb-12">
-            {ready ? children : <p className="text-muted-foreground">读取本机记录…</p>}
+            {ready ? children : <p className="text-muted-foreground">读取云端记录…</p>}
           </main>
         </div>
       </div>

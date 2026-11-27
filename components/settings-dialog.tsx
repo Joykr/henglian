@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { DISCLAIMER, EXPERIENCE_DETAIL, EXPERIENCE_LABEL, FREQUENCY_DETAIL, FREQUENCY_LABEL, GOAL_LABEL, GOAL_SUMMARY } from "@/lib/copy";
 import type { Experience, Frequency, Goal } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -12,8 +14,10 @@ const experiences: Experience[] = ["new", "some", "regular"];
 const frequencies: Frequency[] = [3, 4, 5];
 
 export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { user, signOut } = useAuth();
   const { state, dispatch } = useStore();
   const settings = state.settings;
+  const [signingOut, setSigningOut] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -22,6 +26,27 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           <DialogTitle className="font-heading text-xl">训练设置</DialogTitle>
           <DialogDescription>改动只影响之后的建议 · 已有记录和模板都保留</DialogDescription>
         </DialogHeader>
+        <section className="rounded-xl bg-muted/40 p-3 ring-1 ring-foreground/10">
+          <p className="text-sm font-medium">账号</p>
+          <p className="mt-1 truncate text-sm text-muted-foreground">{user?.email ?? "未登录"}</p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-3 h-9"
+            disabled={signingOut || !user}
+            onClick={() => {
+              setSigningOut(true);
+              void signOut()
+                .then(() => {
+                  onOpenChange(false);
+                  window.location.assign("/login");
+                })
+                .finally(() => setSigningOut(false));
+            }}
+          >
+            {signingOut ? "退出中…" : "退出登录"}
+          </Button>
+        </section>
         <fieldset className="space-y-2">
           <legend className="text-sm font-medium">目标</legend>
           <div className="grid gap-2 sm:grid-cols-3">

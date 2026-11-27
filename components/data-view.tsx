@@ -30,7 +30,7 @@ export function DataView() {
     link.download = `衡练备份-${formatLocalDate(new Date())}.json`;
     link.click();
     URL.revokeObjectURL(url);
-    setMessage("已开始下载 JSON 备份。文件只在你的电脑上，衡练不会接收它。");
+    setMessage("已开始下载 JSON 备份。日常训练以云端为准，导出仅作额外备份。");
   }
 
   async function onFile(file: File | undefined) {
@@ -61,7 +61,7 @@ export function DataView() {
         </details>
       </header>
       <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
-        <h2 className="font-medium">这台浏览器里现在有</h2>
+        <h2 className="font-medium">当前账号云端数据</h2>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Stat n={realCount} label="已保存训练" />
           <Stat n={sampleCount} label="示例" />
@@ -73,7 +73,7 @@ export function DataView() {
       </section>
       <section className="rounded-2xl bg-card p-4 ring-1 ring-foreground/10">
         <h2 className="font-medium">导入备份</h2>
-        <p className="mt-2 text-sm text-muted-foreground" title="只接受衡练导出的 JSON。合并保留当前设置并跳过编号相同的记录；替换会用备份覆盖这台浏览器里的全部数据。">仅接受本应用 JSON · 合并不覆盖，替换会清空当前数据</p>
+        <p className="mt-2 text-sm text-muted-foreground" title="只接受衡练导出的 JSON。合并保留当前设置并跳过编号相同的记录；替换会用备份覆盖当前账号的云端数据。">仅接受本应用 JSON · 合并不覆盖，替换会覆盖云端当前数据</p>
         <label className="mt-3 block text-sm" htmlFor="backup-file">选择备份文件
           <input id="backup-file" className="mt-2 block w-full text-sm" type="file" accept="application/json,.json" onChange={(event) => void onFile(event.target.files?.[0])} />
         </label>
@@ -83,7 +83,7 @@ export function DataView() {
             <p className="text-sm">备份：{backup.templates.length} 模板 · {backup.sessions.length} 记录（示例 {backup.sessions.filter((session) => session.isSample).length}）{backup.active ? " · 进行中" : ""}</p>
             <div className="flex flex-wrap gap-2">
               <Button type="button" onClick={() => { dispatch({ type: "import-merge", backup }); setMessage("已合并。编号相同的记录没有重复写入。"); setBackup(null); }}>合并</Button>
-              <Button type="button" variant="destructive" onClick={() => setReplaceOpen(true)}><SwapIcon />替换本机</Button>
+              <Button type="button" variant="destructive" onClick={() => setReplaceOpen(true)}><SwapIcon />替换云端</Button>
             </div>
           </div>
         ) : null}
@@ -101,27 +101,27 @@ export function DataView() {
         <p className="mt-2 text-sm text-muted-foreground" title="生产模式下 Chrome 可安装到程序坞；Safari 支持有限。这不是 Mac App Store 的 .app，也没有单独安装包。">生产模式可安装到程序坞 · Safari 支持有限</p>
       </section>
       <section className="rounded-2xl p-4 ring-1 ring-destructive/30">
-        <h2 className="font-medium">清除全部本地数据</h2>
-        <p className="mt-2 text-sm text-muted-foreground" title="会删除设置、模板、进行中的训练和全部记录（含示例）。建议先导出 JSON。">删除本机全部数据 · 建议先导出</p>
+        <h2 className="font-medium">清除全部云端数据</h2>
+        <p className="mt-2 text-sm text-muted-foreground" title="会删除设置、模板、进行中的训练和全部记录（含示例），并同步写回云端。建议先导出 JSON。">删除当前账号全部训练数据 · 建议先导出</p>
         <Button type="button" variant="destructive" className="mt-3" onClick={() => { setConfirmed(false); setClearOpen(true); }}>清除全部</Button>
       </section>
       <AlertDialog open={replaceOpen} onOpenChange={setReplaceOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>用备份替换这台浏览器的数据？</AlertDialogTitle>
-            <AlertDialogDescription>当前的设置、模板和训练记录会被这份备份覆盖。没有导出的内容找不回来。</AlertDialogDescription>
+            <AlertDialogTitle>用备份替换云端数据？</AlertDialogTitle>
+            <AlertDialogDescription>当前的设置、模板和训练记录会被这份备份覆盖并写回云端。没有导出的内容找不回来。</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { if (backup) dispatch({ type: "import-replace", backup }); setBackup(null); setReplaceOpen(false); setMessage("已用备份替换本机数据。"); }}>确认替换</AlertDialogAction>
+            <AlertDialogAction variant="destructive" onClick={() => { if (backup) dispatch({ type: "import-replace", backup }); setBackup(null); setReplaceOpen(false); setMessage("已用备份替换云端数据。"); }}>确认替换</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
       <AlertDialog open={clearOpen} onOpenChange={setClearOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>清除这台浏览器里的衡练数据？</AlertDialogTitle>
-            <AlertDialogDescription>设置、模板、进行中的训练和全部记录都会删除。此操作无法撤销。</AlertDialogDescription>
+            <AlertDialogTitle>清除当前账号的衡练数据？</AlertDialogTitle>
+            <AlertDialogDescription>设置、模板、进行中的训练和全部记录都会删除并同步到云端。此操作无法撤销。</AlertDialogDescription>
           </AlertDialogHeader>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
@@ -129,7 +129,7 @@ export function DataView() {
           </label>
           <AlertDialogFooter>
             <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={!confirmed} onClick={() => { if (!confirmed) return; dispatch({ type: "clear-all" }); setClearOpen(false); setMessage("已清除本机数据。"); }}>确认清除</AlertDialogAction>
+            <AlertDialogAction variant="destructive" disabled={!confirmed} onClick={() => { if (!confirmed) return; dispatch({ type: "clear-all" }); setClearOpen(false); setMessage("已清除云端数据。"); }}>确认清除</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

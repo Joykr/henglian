@@ -2,23 +2,35 @@
 
 出差没有器械、回家有哑铃，用同一本训练记录切换。可以在浏览器里用，也可以用 Electron 开成桌面窗口。
 
-数据只在这台设备的当前浏览器或桌面应用里。不能保证永久不丢失。请定期在「数据」页导出 JSON。应用会另存一份自动恢复副本，主记录损坏时会尝试还原。
+登录后训练数据保存在 Supabase 云端（以云端为准）。仍建议定期在「数据」页导出 JSON 作为额外备份。
 
 这不是已经做好的 Mac App Store 安装包。`.app` / `.dmg` 必须在你自己的 Mac 上打包，本环境无法代为验证。
+
+## 云端（Supabase）与部署（Vercel）
+
+1. 复制 `.env.example` 为 `.env.local`，填入项目 URL 与 publishable key（secret key 只放服务端，不要提交到 Git）。
+2. 在 Supabase SQL Editor 执行 `supabase/migrations/001_app_states.sql`。
+3. 建议在 Authentication → Providers → Email 里，开发阶段可关闭 **Confirm email**，否则注册后要先点邮箱链接。
+4. Authentication → URL Configuration：
+   - Site URL：`http://localhost:43123`
+   - Redirect URLs 增加：`http://localhost:43123/auth/callback`、`http://127.0.0.1:43123/auth/callback`，以及日后的 Vercel 域名 `/auth/callback`
+5. 开发阶段建议在 Authentication → Email 关闭 **Confirm email**，否则注册后要先点邮箱链接（链接过期会停在登录页）。
+6. 本地：`npm install && npm run dev`，打开后先注册/登录。
+7. Vercel：导入本仓库，环境变量填与 `.env.local` 相同的 `NEXT_PUBLIC_SUPABASE_*`（以及如需的 `SUPABASE_SECRET_KEY`），部署即可。
 
 ## 在 Mac 上用浏览器打开
 
 1. 打开 [https://nodejs.org](https://nodejs.org)，安装 LTS。终端里执行 `node -v` 能看到版本号就可以。
 2. 打开「终端」。
 3. 输入 `cd `（cd 后面有一个空格），把项目文件夹拖进终端，按回车。
-4. 依次执行：
+4. 配置好 `.env.local` 并执行过建表 SQL 后，依次执行：
 
 ```bash
 npm install
 npm run dev
 ```
 
-5. 用 Safari 或 Chrome 打开 [http://127.0.0.1:43123](http://127.0.0.1:43123)。
+5. 用 Safari 或 Chrome 打开 [http://127.0.0.1:43123](http://127.0.0.1:43123)，先登录。
 6. 停掉时在终端按 `Control + C`。
 
 ### 改代码后自动刷新（热更新）
@@ -66,9 +78,9 @@ npm run dist:mac
 
 ## 数据
 
-- 「数据」页可以导出 JSON，也可以合并或替换导入。
+- 登录后读写以云端 `app_states` 表为准。
+- 「数据」页可以导出 JSON，也可以合并或替换导入（会再同步回云端）。
 - 导入前会检查文件是不是衡练备份。
-- 清除浏览器数据、卸载应用或磁盘故障，仍可能让记录消失。
 
 ## 给开发者
 

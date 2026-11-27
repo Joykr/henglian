@@ -27,7 +27,7 @@ const LEVEL_SHORT: Record<Experience, string> = {
 export function LibraryView() {
   const router = useRouter();
   const { state, dispatch } = useStore();
-  const customExercises = state.customExercises ?? [];
+  const customExercises = useMemo(() => state.customExercises ?? [], [state.customExercises]);
   const mode = resolveMode(state.settings, new Date()).mode;
   const [part, setPart] = useState<BodyPart | "all">("all");
   const [equipment, setEquipment] = useState<Equipment | "all">(mode === "travel" ? "bodyweight" : "all");

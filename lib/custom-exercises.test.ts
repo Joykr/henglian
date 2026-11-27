@@ -17,7 +17,7 @@ describe("自定义动作", () => {
       mistakes: ["耸肩"],
     };
     expect(validateCustomInput(input, [])).toEqual([]);
-    let state = reduce(initialState(), { type: "save-custom-exercise", input }, "2026-11-27T00:00:00.000Z");
+    const state = reduce(initialState(), { type: "save-custom-exercise", input }, "2026-11-27T00:00:00.000Z");
     expect(state.customExercises).toHaveLength(1);
     const saved = state.customExercises[0];
     expect(isCustomExerciseId(saved.id)).toBe(true);

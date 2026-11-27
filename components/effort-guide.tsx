@@ -84,7 +84,7 @@ export function EffortGuide({
       {showMap ? <MuscleMap exerciseId={exerciseId} size={210} /> : null}
       <p><span className="font-medium">主肌群</span>　{guide.muscles}</p>
       {showDrive ? <p className="text-muted-foreground">{guide.drive}</p> : null}
-      <details defaultOpen={tipsOpen}>
+      <details>
         <summary className="cursor-pointer text-sm font-medium text-muted-foreground transition-colors hover:text-primary">发力技巧与体感</summary>
         <div className="mt-3 space-y-2">
           {rows.map(([label, text]) => (

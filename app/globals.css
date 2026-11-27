@@ -70,6 +70,7 @@
   --input: oklch(0.88 0.016 80);
   --ring: oklch(0.5 0.07 163);
   --app-heading: "Iowan Old Style", Palatino, "Palatino Linotype", "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-digit: "SF Mono", "IBM Plex Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -911,7 +912,7 @@
 }
 
 .font-digit {
-  font-family: var(--font-digit), "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-family: var(--font-digit);
 }
 
 /* 动作库：筛选坞 + 卡片层级 */

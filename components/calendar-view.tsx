@@ -7,6 +7,7 @@ import { DEFAULT_SLEEP_TARGET, isOnTime } from "@/lib/checkins";
 import { summarizeMonth } from "@/lib/calendar";
 import { DAY_LABEL, MODE_LABEL } from "@/lib/copy";
 import { formatLocalDate, parseLocalDate, shiftMonth } from "@/lib/dates";
+import { estimateCompletedSessionKcal, formatKcal } from "@/lib/calories";
 import { createId, formatDuration } from "@/lib/format";
 import { FOCUS_LABEL, FOCUS_ORDER, type SessionFocus } from "@/lib/programs";
 import { durationHeat, focusIconsForSessions, focusesFromSession } from "@/lib/session-display";
@@ -370,7 +371,9 @@ export function CalendarView() {
                 ) : null}
               </div>
             ) : null}
-            {selectedSessions.map((session) => (
+            {selectedSessions.map((session) => {
+              const burn = estimateCompletedSessionKcal(session, state.bodyMetrics ?? []);
+              return (
               <article key={session.id} className="rounded-xl bg-background/80 p-3 ring-1 ring-foreground/8">
                 <div className="flex items-center justify-between gap-2">
                   <h3 className="text-sm font-medium">{session.name}</h3>
@@ -379,7 +382,16 @@ export function CalendarView() {
                 {session.dayType === "recovery" ? (
                   <p className="mt-1 text-xs text-muted-foreground">恢复日 · 无时长与环境</p>
                 ) : (
-                  <p className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground"><ModeIcon mode={session.mode} className="size-3.5" />{MODE_LABEL[session.mode]} · {formatDuration(session.elapsedMs)}</p>
+                  <p className="mt-1 inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
+                    <ModeIcon mode={session.mode} className="size-3.5" />
+                    {MODE_LABEL[session.mode]} · {formatDuration(session.elapsedMs)}
+                    {burn != null ? (
+                      <>
+                        <span className="text-foreground/20">·</span>
+                        约 <span className="font-digit tabular-nums text-foreground/75">{formatKcal(burn)}</span> kcal
+                      </>
+                    ) : null}
+                  </p>
                 )}
                 {session.dayType === "recovery" ? null : session.exercises.length > 0 ? (
                   <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
@@ -397,7 +409,8 @@ export function CalendarView() {
                   <Button type="button" variant="destructive" className="h-8" title="删除这条记录" onClick={() => setDeleteId(session.id)}><TrashIcon />删除</Button>
                 </div>
               </article>
-            ))}
+              );
+            })}
           </div>
         </DrawerContent>
       </Drawer>

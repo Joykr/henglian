@@ -307,3 +307,17 @@ export function HelpIcon({ className }: { className?: string }) {
     </Glyph>
   );
 }
+
+/** 趋势曲线，用于体态指标增长。 */
+export function ChartIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M4 18.5V5.5" {...ink} />
+      <path d="M4 18.5h16" {...ink} />
+      <path d="M6.5 14.2 10 10.4l3.2 2.6L17.8 7.5" {...ink} />
+      <circle cx="10" cy="10.4" r="1.1" {...dot} />
+      <circle cx="13.2" cy="13" r="1.1" {...dot} />
+      <circle cx="17.8" cy="7.5" r="1.1" {...dot} />
+    </Glyph>
+  );
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { bodyMetricAsOf, DEFAULT_PLAN_WEIGHT_KG, estimatePlanKcal, formatKcal } from "@/lib/calories";
 import { MODE_LABEL } from "@/lib/copy";
 import { formatLocalDate, isoWeekKey, parseLocalDate, weekdayMon1 } from "@/lib/dates";
 import { getCoaching } from "@/lib/coaching";
@@ -75,6 +76,13 @@ export function TodayView() {
   const displayTitle = shown ? titleWithoutMode(shown.title) : "恢复日";
   const exercises = arranged ?? shown?.exercises ?? [];
   const customExercises = state.customExercises ?? [];
+  const planWeightKg = bodyMetricAsOf(state.bodyMetrics ?? [], selected.date)?.weightKg ?? DEFAULT_PLAN_WEIGHT_KG;
+  const planKcal = useMemo(
+    () => (shown && exercises.length > 0
+      ? estimatePlanKcal(exercises, planWeightKg, customExercises, shown.dayType)
+      : null),
+    [customExercises, exercises, planWeightKg, shown],
+  );
   const detailExercise = detailId ? getExercise(detailId, customExercises) : null;
   const detailIndex = detailId ? exercises.findIndex((item) => item.exerciseId === detailId) : -1;
   const detailItem = detailIndex >= 0 ? exercises[detailIndex] : null;
@@ -384,17 +392,27 @@ export function TodayView() {
       </section>
       <div>
         <article key={`${focus}-${selectedDate}`} className="soft-card min-w-0 animate-in fade-in-0 slide-in-from-bottom-1 rounded-3xl p-5 duration-200 ease-out motion-reduce:animate-none sm:p-6">
-          <div className="flex items-center gap-2.5">
-            <h2 className="min-w-0 flex-1 font-heading text-[1.65rem] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
+          <div className="flex items-center gap-2">
+            <h2 className="min-w-0 font-heading text-[1.65rem] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
               {displayTitle}
             </h2>
+            {planKcal != null ? (
+              <span
+                className="inline-flex shrink-0 items-baseline gap-0.5 self-center rounded-full bg-primary/10 px-2 py-0.5 font-sans text-[12px] font-semibold tracking-normal text-primary"
+                title="按当前处方估算，做完约消耗"
+                aria-label={`预计消耗约 ${formatKcal(planKcal)} 千卡`}
+              >
+                约<span className="font-digit tabular-nums">{formatKcal(planKcal)}</span>
+                <span className="text-[10px] font-medium opacity-80">kcal</span>
+              </span>
+            ) : null}
             {shown ? (
               <button
                 type="button"
                 data-testid="today-picker-open"
                 aria-label="从动作库加入"
                 title="从动作库加入"
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95"
+                className="ml-auto inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95"
                 onClick={() => setPickerOpen(true)}
               >
                 <AddExerciseIcon className="size-[1.15rem]" />

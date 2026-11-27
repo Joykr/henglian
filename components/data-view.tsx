@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { BodyMetricsPanel } from "@/components/body-metrics-panel";
 import { SettingsDialog } from "@/components/settings-dialog";
-import { BackupIcon, EditIcon, MoonIcon, SettingsIcon, SwapIcon, TrashIcon } from "@/components/pictograms";
+import { BackupIcon, EditIcon, SettingsIcon, SwapIcon, TrashIcon } from "@/components/pictograms";
 import { ModeIcon } from "@/components/marks";
 import { Button } from "@/components/ui/button";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -107,26 +108,28 @@ export function DataView() {
         </div>
       </header>
 
-      <section className="soft-card rounded-3xl px-5 py-5 sm:px-6" aria-labelledby="mine-pref-title">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 id="mine-pref-title" className="font-heading text-lg font-semibold tracking-tight">训练偏好</h2>
-            <p className="mt-1 text-[12px] text-muted-foreground">只影响之后的建议，不改已有记录</p>
+      <section className="mine-pref-card soft-card rounded-3xl px-5 py-3.5 sm:px-6" aria-labelledby="mine-pref-title">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 id="mine-pref-title" className="font-heading text-[15px] font-semibold tracking-tight">训练偏好</h2>
+            <p className="mt-0.5 text-[11px] text-muted-foreground/80">只影响之后的建议</p>
           </div>
           <button type="button" className="mine-action-btn" onClick={() => setSettingsOpen(true)}>
             <EditIcon className="size-3.5" />
             修改
           </button>
         </div>
-        <dl className="mine-pref-grid mt-4">
+        <dl className="mine-pref-rail">
           <Preference label="目标" value={GOAL_LABEL[settings.goal]} />
           <Preference label="经验" value={EXPERIENCE_LABEL[settings.experience]} />
           <Preference label="每周" value={FREQUENCY_LABEL[settings.frequency]} />
           <Preference label="模式" value={MODE_LABEL[resolved.mode]} />
-          <Preference label="早睡" value={settings.sleepTarget || "未设"} icon={<MoonIcon className="size-3.5" />} />
-          <Preference label="起点" value={settings.trainingStartedOn || "未设"} />
+          <Preference label="早睡" value={settings.sleepTarget || "未设"} />
+          <Preference label="起点" value={formatPrefStart(settings.trainingStartedOn)} digit />
         </dl>
       </section>
+
+      <BodyMetricsPanel />
 
       <section className="soft-card rounded-3xl px-5 py-5 sm:px-6" aria-labelledby="mine-stats-title">
         <h2 id="mine-stats-title" className="font-heading text-lg font-semibold tracking-tight">训练概览</h2>
@@ -262,7 +265,7 @@ export function DataView() {
           <div className="min-w-0 flex-1">
             <h2 className="text-sm font-semibold">清除全部记录</h2>
             <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">
-              删除当前账号的设置、模板、自建动作、进行中训练和全部记录，并同步到云端。建议先导出。
+              删除当前账号的设置、模板、自建动作、体态记录、进行中训练和全部记录，并同步到云端。建议先导出。
             </p>
             <Button
               type="button"
@@ -334,14 +337,18 @@ export function DataView() {
   );
 }
 
-function Preference({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) {
+function formatPrefStart(value: string): string {
+  if (!value) return "未设";
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return value;
+  return `${match[1].slice(2)}.${match[2]}.${match[3]}`;
+}
+
+function Preference({ label, value, digit }: { label: string; value: string; digit?: boolean }) {
   return (
     <div className="mine-pref">
-      <dt className="inline-flex items-center gap-1 text-[10px] font-medium tracking-[0.08em] text-muted-foreground">
-        {icon}
-        {label}
-      </dt>
-      <dd className="mt-1 truncate text-[13px] font-medium leading-snug">{value}</dd>
+      <dt>{label}</dt>
+      <dd className={digit ? "font-digit tabular-nums" : undefined}>{value}</dd>
     </div>
   );
 }

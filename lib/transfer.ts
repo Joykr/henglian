@@ -1,4 +1,5 @@
-import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type CompletedSession, type DayType, type Exercise, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type Mode, type MusclePart, type SessionPhoto, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
+import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type BodyMetric, type CompletedSession, type DayType, type Exercise, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type Mode, type MusclePart, type SessionPhoto, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
+import { isValidHeightCm, MAX_BODY_METRICS } from "@/lib/body-metrics";
 import { DEFAULT_SLEEP_TARGET, parseClock } from "@/lib/checkins";
 import { isCustomExerciseId, MAX_CUSTOM_EXERCISES } from "@/lib/custom-exercises";
 import { getExercise } from "@/lib/exercises";
@@ -28,6 +29,7 @@ export function stateToBackup(state: AppState, exportedAt: string): BackupFile {
     sessions: state.sessions,
     checkins: state.checkins,
     customExercises: state.customExercises ?? [],
+    bodyMetrics: state.bodyMetrics ?? [],
     active: state.active,
   };
 }
@@ -37,11 +39,15 @@ export function backupToState(backup: BackupFile): AppState {
   return {
     version: APP_VERSION,
     updatedAt: backup.updatedAt,
-    settings: backup.settings,
+    settings: {
+      ...backup.settings,
+      heightCm: backup.settings.heightCm ?? 0,
+    },
     templates: backup.templates,
     sessions: backup.sessions,
     checkins: backup.checkins ?? [],
     customExercises: backup.customExercises ?? [],
+    bodyMetrics: backup.bodyMetrics ?? [],
     active,
   };
 }
@@ -66,8 +72,9 @@ export function parseBackup(raw: string): ParseResult {
   const templates = readTemplates(data.templates, errors, customExercises ?? []);
   const sessions = readSessions(data.sessions, errors);
   const checkins = readCheckins(data.checkins, errors);
+  const bodyMetrics = readBodyMetrics(data.bodyMetrics, errors);
   const active = readActive(data.active, errors);
-  if (errors.length > 0 || !settings || !templates || !sessions || !checkins || !customExercises || active === undefined) {
+  if (errors.length > 0 || !settings || !templates || !sessions || !checkins || !customExercises || !bodyMetrics || active === undefined) {
     return fail(errors.length > 0 ? errors : ["备份内容不完整。"]);
   }
   const sessionIds = new Set(sessions.map((session) => session.id));
@@ -78,6 +85,8 @@ export function parseBackup(raw: string): ParseResult {
   if (checkinDates.size !== checkins.length) errors.push("早睡打卡里有重复日期。");
   const customIds = new Set(customExercises.map((item) => item.id));
   if (customIds.size !== customExercises.length) errors.push("自定义动作里有重复编号。");
+  const metricDates = new Set(bodyMetrics.map((item) => item.date));
+  if (metricDates.size !== bodyMetrics.length) errors.push("体态指标里有重复日期。");
   if (errors.length > 0) return fail(errors);
   return {
     ok: true,
@@ -91,6 +100,7 @@ export function parseBackup(raw: string): ParseResult {
       sessions,
       checkins,
       customExercises,
+      bodyMetrics,
       active,
     },
   };
@@ -123,11 +133,81 @@ function readSettings(value: unknown, errors: string[], custom: readonly Exercis
     setupDismissed: value.setupDismissed,
     sleepTarget: parseClock(String(value.sleepTarget ?? "")) !== null ? (value.sleepTarget as string) : DEFAULT_SLEEP_TARGET,
     trainingStartedOn: readTrainingStartedOn(value.trainingStartedOn),
+    heightCm: readHeightCm(value.heightCm),
     dayOverrides,
     weekOverrides,
     weekFocus,
     exercisePrefs,
   };
+}
+
+function readHeightCm(value: unknown): number {
+  if (value == null || value === "" || value === 0) return 0;
+  if (isValidHeightCm(value)) return value;
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const rounded = Math.round(value * 10) / 10;
+    return isValidHeightCm(rounded) ? rounded : 0;
+  }
+  return 0;
+}
+
+/** 旧备份没有 bodyMetrics 时当作空列表。 */
+function readBodyMetrics(value: unknown, errors: string[]): BodyMetric[] | null {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    errors.push("体态指标必须是列表。");
+    return null;
+  }
+  if (value.length > MAX_BODY_METRICS) {
+    errors.push(`体态指标超过 ${MAX_BODY_METRICS} 条。`);
+    return null;
+  }
+  const metrics: BodyMetric[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || hasBadKey(item)) {
+      errors.push("有一条体态指标格式不正确。");
+      return null;
+    }
+    if (!isId(item.id) || !isDateKey(item.date) || !isIso(item.createdAt)) {
+      errors.push("体态指标的编号或日期无效。");
+      return null;
+    }
+    if (typeof item.note !== "string" || item.note.length > 80) {
+      errors.push("体态指标备注无效。");
+      return null;
+    }
+    const heightCm = optionalMetric(item.heightCm, 100, 250);
+    const weightKg = optionalMetric(item.weightKg, 25, 300);
+    const muscleKg = optionalMetric(item.muscleKg, 10, 120);
+    const bodyFatPct = optionalMetric(item.bodyFatPct, 3, 60);
+    if (heightCm === false || weightKg === false || muscleKg === false || bodyFatPct === false) {
+      errors.push("体态指标数值超出范围。");
+      return null;
+    }
+    if (heightCm == null && weightKg == null && muscleKg == null && bodyFatPct == null) {
+      errors.push("体态指标至少要有一项数值。");
+      return null;
+    }
+    metrics.push({
+      id: item.id,
+      date: item.date,
+      heightCm: heightCm ?? undefined,
+      weightKg: weightKg ?? undefined,
+      muscleKg: muscleKg ?? undefined,
+      bodyFatPct: bodyFatPct ?? undefined,
+      note: item.note,
+      createdAt: item.createdAt,
+    });
+  }
+  return metrics;
+}
+
+function optionalMetric(value: unknown, min: number, max: number): number | null | false {
+  if (value == null) return null;
+  if (typeof value !== "number" || !Number.isFinite(value)) return false;
+  const rounded = Math.round(value * 10) / 10;
+  if (rounded < min || rounded > max) return false;
+  return rounded;
 }
 
 /** 旧备份没有训练起点时当作未设置。 */

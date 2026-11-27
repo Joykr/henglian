@@ -40,6 +40,22 @@ export interface Settings {
   sleepTarget: string;
   /** 训练起点 YYYY-MM-DD；空字符串表示未设置。用于表达「从哪天开始练」，不虚构明细。 */
   trainingStartedOn: string;
+  /** 身高（厘米）。0 或未设表示未填写；记录体态时可作默认身高。 */
+  heightCm: number;
+}
+
+/** 体态指标打卡：同一天只保留一条，后写覆盖。 */
+export interface BodyMetric {
+  id: string;
+  date: string;
+  heightCm?: number;
+  weightKg?: number;
+  /** 骨骼肌 / 肌肉量（公斤）。 */
+  muscleKg?: number;
+  /** 体脂率（%）。 */
+  bodyFatPct?: number;
+  note: string;
+  createdAt: string;
 }
 
 /** 早睡打卡。date 是入睡那天，target 是当次目标时间的快照，改目标不影响历史判定。 */
@@ -179,6 +195,7 @@ export interface AppState {
   sessions: CompletedSession[];
   checkins: SleepCheckIn[];
   customExercises: Exercise[];
+  bodyMetrics: BodyMetric[];
   active: ActiveSession | null;
 }
 
@@ -192,5 +209,6 @@ export interface BackupFile {
   sessions: CompletedSession[];
   checkins: SleepCheckIn[];
   customExercises: Exercise[];
+  bodyMetrics: BodyMetric[];
   active: ActiveSession | null;
 }

@@ -6,7 +6,9 @@ import { getCoaching } from "@/lib/coaching";
 import { MODE_LABEL } from "@/lib/copy";
 import { playSoftChime } from "@/lib/chime";
 import { replacementExercises } from "@/lib/exercises";
+import { bodyMetricAsOf, estimateSessionKcal, formatKcal } from "@/lib/calories";
 import { formatClock } from "@/lib/format";
+import { formatLocalDate } from "@/lib/dates";
 import { countSets, elapsedMs } from "@/lib/session";
 import { ExerciseDemo } from "@/components/exercise-demo";
 import { ExerciseInfo } from "@/components/exercise-info";
@@ -67,6 +69,12 @@ export function TrainView() {
   const elapsed = elapsedMs(active.segments, now, active.status);
   const counts = countSets(active.exercises);
   const restLeft = restUntil ? Math.max(0, restUntil - now) : 0;
+  const weightKg = bodyMetricAsOf(state.bodyMetrics ?? [], active.date || formatLocalDate(new Date()))?.weightKg
+    ?? bodyMetricAsOf(state.bodyMetrics ?? [], formatLocalDate(new Date()))?.weightKg;
+  const burn = estimateSessionKcal(
+    { elapsedMs: elapsed, dayType: active.dayType, exercises: active.exercises },
+    weightKg,
+  );
 
   function finish() {
     if (lock.current || !state.active) return;
@@ -86,7 +94,15 @@ export function TrainView() {
         </div>
         <p className="font-heading text-5xl tabular-nums" aria-label={`已训练 ${formatClock(elapsed)}`}>{formatClock(elapsed)}</p>
       </header>
-      <p className="text-sm text-muted-foreground">已完成 {counts.done}/{counts.total} 组</p>
+      <p className="text-sm text-muted-foreground">
+        已完成 {counts.done}/{counts.total} 组
+        {burn != null ? (
+          <>
+            <span className="mx-1.5 text-foreground/20">·</span>
+            约消耗 <span className="font-digit tabular-nums text-foreground/80">{formatKcal(burn)}</span> kcal
+          </>
+        ) : null}
+      </p>
       <div className="flex flex-wrap gap-2">
         {active.status === "running" ? (
           <Button type="button" variant="outline" size="icon" className="size-10" aria-label="暂停计时" title="暂停计时" onClick={() => dispatch({ type: "pause" })}><PauseIcon /></Button>
@@ -206,7 +222,14 @@ export function TrainView() {
             <DialogTitle>保存这次训练</DialogTitle>
             <DialogDescription>同一场训练只会写入一条记录，未勾选的组记为未完成。</DialogDescription>
           </DialogHeader>
-          <p className="text-sm">用时 {formatClock(elapsed)}，完成 {counts.done} / {counts.total} 组。</p>
+          <p className="text-sm">
+            用时 {formatClock(elapsed)}，完成 {counts.done} / {counts.total} 组
+            {burn != null ? <>，约消耗 <span className="font-digit tabular-nums">{formatKcal(burn)}</span> kcal</> : null}
+            。
+          </p>
+          {burn == null && weightKg == null ? (
+            <p className="text-sm text-muted-foreground">在「我的」记一体重后，可估算本次消耗。</p>
+          ) : null}
           {counts.done === 0 ? <p className="text-sm text-destructive">未勾选任何组，保存后完成组数为 0。</p> : null}
           <label className="text-sm" htmlFor="finish-notes">备注
             <Textarea id="finish-notes" maxLength={200} value={notes} onChange={(event) => setNotes(event.target.value)} className="mt-1" placeholder="可选，例如酒店房间较窄，弓步步幅减小" />

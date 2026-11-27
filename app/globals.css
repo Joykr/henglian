@@ -1105,21 +1105,59 @@
   background: color-mix(in oklch, var(--primary) 16%, transparent);
 }
 
-.mine-pref-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
+.mine-pref-card {
+  position: relative;
+  overflow: hidden;
 }
-@media (min-width: 640px) {
-  .mine-pref-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.mine-pref-card::before {
+  content: "";
+  position: absolute;
+  inset: auto -12% -45% 48%;
+  height: 7.5rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, color-mix(in oklch, var(--primary) 11%, transparent), transparent 70%);
+  pointer-events: none;
+}
+
+.mine-pref-rail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 0.7rem;
+  overflow: hidden;
+  border-radius: 1.05rem;
+  background: color-mix(in oklch, var(--foreground) 6%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklch, white 50%, transparent);
 }
 
 .mine-pref {
-  border-radius: 1rem;
-  padding: 0.7rem 0.8rem;
-  background: color-mix(in oklch, var(--muted) 35%, var(--card));
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.7rem 0.62rem;
+  background:
+    linear-gradient(
+      160deg,
+      color-mix(in oklch, var(--primary) 4%, var(--card)),
+      color-mix(in oklch, var(--muted) 28%, var(--card))
+    );
+}
+.mine-pref dt {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: color-mix(in oklch, var(--muted-foreground) 90%, transparent);
+}
+.mine-pref dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: color-mix(in oklch, var(--foreground) 90%, var(--primary));
 }
 
 .mine-stats {
@@ -1205,6 +1243,204 @@
   border-radius: 0.75rem;
   color: var(--destructive);
   background: color-mix(in oklch, var(--destructive) 10%, transparent);
+}
+
+/* 计划页：模板列表 + 编辑器 */
+.plans-hero {
+  background:
+    radial-gradient(ellipse 70% 80% at 0% 0%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 55%),
+    var(--card);
+}
+
+.plans-primary-btn {
+  display: inline-flex;
+  height: 2.5rem;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0 0.9rem;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: 0 4px 12px -6px var(--primary);
+  transition: transform 120ms ease, opacity 160ms ease;
+}
+.plans-primary-btn:active {
+  transform: scale(0.97);
+}
+
+.plans-filter {
+  display: inline-flex;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--muted) 55%, var(--card));
+}
+.plans-filter button {
+  height: 1.7rem;
+  border-radius: 999px;
+  padding: 0 0.65rem;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted-foreground);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.plans-filter button[data-active="true"] {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.plans-card {
+  transition: box-shadow 160ms ease;
+}
+.plans-card:hover {
+  box-shadow:
+    0 1px 2px color-mix(in oklch, var(--foreground) 4%, transparent),
+    0 14px 32px -18px color-mix(in oklch, var(--primary) 28%, transparent);
+}
+
+.plans-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.5rem;
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: 0.02em;
+  color: color-mix(in oklch, var(--foreground) 72%, transparent);
+  background: color-mix(in oklch, var(--muted) 55%, transparent);
+}
+.plans-tag-muted {
+  color: var(--muted-foreground);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+.plans-tag-warn {
+  color: oklch(0.45 0.08 70);
+  background: oklch(0.96 0.03 85);
+}
+
+.plans-thumb-wrap {
+  display: inline-flex;
+  border-radius: 0.65rem;
+  background: color-mix(in oklch, var(--muted) 40%, var(--card));
+  box-shadow: 0 0 0 2px var(--card);
+}
+
+.plans-start-btn {
+  display: inline-flex;
+  height: 2rem;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0 0.75rem;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  transition: opacity 160ms ease, transform 120ms ease;
+}
+.plans-start-btn:disabled {
+  opacity: 0.4;
+}
+.plans-start-btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.plans-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  color: color-mix(in oklch, var(--foreground) 48%, transparent);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.plans-icon-btn:hover:not(:disabled) {
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, transparent);
+}
+.plans-icon-btn:disabled {
+  opacity: 0.3;
+}
+
+.plans-editor {
+  background: var(--card);
+}
+
+.plans-seg {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--muted) 55%, var(--card));
+}
+.plans-seg-item {
+  flex: 1;
+  height: 2rem;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted-foreground);
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.plans-seg-item[data-active="true"] {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 8%, transparent);
+}
+
+.plans-select {
+  display: block;
+  width: 100%;
+  height: 2.5rem;
+  border: 0;
+  border-radius: 0.9rem;
+  padding: 0 0.85rem;
+  background: color-mix(in oklch, var(--muted) 45%, var(--card));
+  font-size: 0.875rem;
+  color: var(--foreground);
+  outline: none;
+}
+.plans-select:focus {
+  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 28%, transparent);
+}
+
+.plans-row {
+  border-radius: 1rem;
+  padding: 0.75rem;
+  background: color-mix(in oklch, var(--muted) 28%, var(--card));
+}
+
+.plans-num {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 10px;
+  font-weight: 550;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
+.plans-num input {
+  height: 2rem;
+  width: 100%;
+  border: 0;
+  border-radius: 0.65rem;
+  padding: 0 0.5rem;
+  background: var(--card);
+  font-family: var(--font-digit);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--foreground);
+  outline: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+.plans-num input:focus {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent);
 }
 
 /* 训练设置弹层 */
@@ -1346,6 +1582,29 @@
     text-align: left;
     padding-inline: 0.9rem;
   }
+}
+
+/* 体态趋势曲线 */
+.body-chart-tabs {
+  display: flex;
+  gap: 0.2rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--muted) 55%, var(--card));
+}
+.body-chart-tabs button {
+  flex: 1;
+  height: 1.9rem;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--muted-foreground);
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.body-chart-tabs button[data-active="true"] {
+  color: var(--foreground);
+  background: var(--card);
+  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 8%, transparent);
 }
 
 /* 云端读取：全屏居中 loading */

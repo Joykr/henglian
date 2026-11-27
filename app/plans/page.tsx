@@ -6,7 +6,15 @@ export const metadata: Metadata = { title: "计划" };
 
 export default function Page() {
   return (
-    <Suspense fallback={<p className="text-sm text-muted-foreground">正在打开计划…</p>}>
+    <Suspense
+      fallback={
+        <div className="cloud-loading flex min-h-[40vh] items-center justify-center" role="status" aria-label="加载中">
+          <div className="cloud-loading-mark" aria-hidden="true">
+            <span className="cloud-loading-spinner" />
+          </div>
+        </div>
+      }
+    >
       <PlansView />
     </Suspense>
   );

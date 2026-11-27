@@ -1,3 +1,4 @@
+import { buildBodyMetric, isValidHeightCm, MAX_BODY_METRICS, validateBodyMetricInput, type BodyMetricInput } from "@/lib/body-metrics";
 import { DEFAULT_SLEEP_TARGET, validateCheckin } from "@/lib/checkins";
 import { buildCustomExercise, isCustomExerciseId, MAX_CUSTOM_EXERCISES, validateCustomInput, type CustomExerciseInput } from "@/lib/custom-exercises";
 import { parseLocalDate } from "@/lib/dates";
@@ -41,7 +42,9 @@ export type Action =
   | { type: "set-day-mode"; mode: Mode; today: string }
   | { type: "set-week-mode"; mode: Mode; today: string }
   | { type: "clear-temporary"; today: string }
-  | { type: "patch-settings"; goal?: Goal; experience?: Experience; frequency?: Frequency; theme?: "light" | "dark"; setupDismissed?: boolean; sleepTarget?: string; trainingStartedOn?: string }
+  | { type: "patch-settings"; goal?: Goal; experience?: Experience; frequency?: Frequency; theme?: "light" | "dark"; setupDismissed?: boolean; sleepTarget?: string; trainingStartedOn?: string; heightCm?: number }
+  | { type: "save-body-metric"; input: BodyMetricInput; today: string }
+  | { type: "delete-body-metric"; id: string }
   | { type: "set-week-focus"; weekKey: string; weekday: number; focus: WeekFocusChoice | null }
   | { type: "clear-week-focus"; weekKey: string }
   | { type: "patch-exercise-pref"; exerciseId: string; patch: ExercisePreference }
@@ -86,11 +89,13 @@ export function initialState(nowIso = "1970-01-01T00:00:00.000Z"): AppState {
       setupDismissed: false,
       sleepTarget: DEFAULT_SLEEP_TARGET,
       trainingStartedOn: "",
+      heightCm: 0,
     },
     templates: [],
     sessions: [],
     checkins: [],
     customExercises: [],
+    bodyMetrics: [],
     active: null,
   };
 }
@@ -107,7 +112,12 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
       return stamp({ ...state, settings: setWeekMode(state.settings, parseLocalDate(action.today), action.mode) }, nowIso);
     case "clear-temporary":
       return stamp({ ...state, settings: clearTemporaryMode(state.settings, parseLocalDate(action.today)) }, nowIso);
-    case "patch-settings":
+    case "patch-settings": {
+      const heightCm = action.heightCm === undefined
+        ? state.settings.heightCm
+        : action.heightCm === 0 || isValidHeightCm(action.heightCm)
+          ? action.heightCm
+          : state.settings.heightCm;
       return stamp({
         ...state,
         settings: {
@@ -119,8 +129,31 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
           setupDismissed: action.setupDismissed ?? state.settings.setupDismissed,
           sleepTarget: action.sleepTarget ?? state.settings.sleepTarget,
           trainingStartedOn: action.trainingStartedOn ?? state.settings.trainingStartedOn,
+          heightCm,
         },
       }, nowIso);
+    }
+    case "save-body-metric": {
+      if (validateBodyMetricInput(action.input, action.today).length > 0) return state;
+      const existing = state.bodyMetrics.find((item) => item.date === action.input.date || item.id === action.input.id);
+      const metric = buildBodyMetric(action.input, nowIso, existing?.id);
+      if (!metric) return state;
+      const others = state.bodyMetrics.filter((item) => item.date !== metric.date && item.id !== metric.id);
+      const bodyMetrics = [...others, metric]
+        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        .slice(-MAX_BODY_METRICS);
+      const nextHeight = metric.heightCm && isValidHeightCm(metric.heightCm) ? metric.heightCm : state.settings.heightCm;
+      return stamp({
+        ...state,
+        bodyMetrics,
+        settings: nextHeight !== state.settings.heightCm
+          ? { ...state.settings, heightCm: nextHeight }
+          : state.settings,
+      }, nowIso);
+    }
+    case "delete-body-metric":
+      if (!state.bodyMetrics.some((item) => item.id === action.id)) return state;
+      return stamp({ ...state, bodyMetrics: state.bodyMetrics.filter((item) => item.id !== action.id) }, nowIso);
     case "set-week-focus": {
       if (!/^\d{4}-W\d{2}$/.test(action.weekKey) || !Number.isInteger(action.weekday) || action.weekday < 1 || action.weekday > 7) return state;
       if (action.focus !== null && !isWeekFocusChoice(action.focus)) return state;
@@ -266,12 +299,19 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
         ...state.customExercises,
         ...(action.backup.customExercises ?? []).filter((item) => !customIds.has(item.id)),
       ].slice(0, MAX_CUSTOM_EXERCISES);
+      const metricDates = new Set(state.bodyMetrics.map((item) => item.date));
+      const bodyMetrics = [
+        ...state.bodyMetrics,
+        ...(action.backup.bodyMetrics ?? []).filter((item) => !metricDates.has(item.date)),
+      ]
+        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        .slice(-MAX_BODY_METRICS);
       const importedActive = action.backup.active;
       const active =
         state.active || !importedActive || sessions.some((session) => session.id === importedActive.id)
           ? state.active
           : importedActive;
-      return stamp({ ...state, sessions, templates, checkins, customExercises, active }, nowIso);
+      return stamp({ ...state, sessions, templates, checkins, customExercises, bodyMetrics, active }, nowIso);
     }
     case "import-replace": {
       const replaced = backupToState(action.backup);

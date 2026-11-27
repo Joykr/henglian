@@ -103,6 +103,45 @@ export function SettingsDialog({ open, onOpenChange }: { open: boolean; onOpenCh
           </fieldset>
 
           <fieldset className="settings-section">
+            <legend className="settings-legend">身高</legend>
+            <p className="settings-hint !mt-0">用于估算 BMI；记体态时也会带上这个默认身高。</p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <label className="settings-date" htmlFor="settings-height">
+                <span className="sr-only">身高厘米</span>
+                <input
+                  id="settings-height"
+                  type="number"
+                  inputMode="decimal"
+                  min={100}
+                  max={250}
+                  step={0.1}
+                  placeholder="cm"
+                  value={settings.heightCm || ""}
+                  onChange={(event) => {
+                    const raw = event.target.value;
+                    if (raw === "") {
+                      dispatch({ type: "patch-settings", heightCm: 0 });
+                      return;
+                    }
+                    const next = Number(raw);
+                    if (Number.isFinite(next)) dispatch({ type: "patch-settings", heightCm: Math.round(next * 10) / 10 });
+                  }}
+                />
+              </label>
+              <span className="text-[12px] text-muted-foreground">厘米</span>
+              {settings.heightCm ? (
+                <button
+                  type="button"
+                  className="text-[12px] text-muted-foreground transition-colors hover:text-primary"
+                  onClick={() => dispatch({ type: "patch-settings", heightCm: 0 })}
+                >
+                  清除
+                </button>
+              ) : null}
+            </div>
+          </fieldset>
+
+          <fieldset className="settings-section">
             <legend className="settings-legend">训练起点</legend>
             <p className="settings-hint !mt-0">早就开始练、只是没记明细时，标一个起点即可，不必虚构每天动作。</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-2">

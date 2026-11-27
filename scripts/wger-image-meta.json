@@ -1,0 +1,121 @@
+{
+  "bw-pushup-knee": {
+    "wgerId": 1551,
+    "english": "Push-Up",
+    "author": "Settebello",
+    "source": "https://wger.de/api/v2/exerciseinfo/1551/",
+    "imageUrl": "https://wger.de/media/exercise-images/1551/a6a9e561-3965-45c6-9f2b-ee671e1a3a45.png"
+  },
+  "bw-pushup-wide": {
+    "wgerId": 1551,
+    "english": "Push-Up",
+    "author": "Settebello",
+    "source": "https://wger.de/api/v2/exerciseinfo/1551/",
+    "imageUrl": "https://wger.de/media/exercise-images/1551/a6a9e561-3965-45c6-9f2b-ee671e1a3a45.png"
+  },
+  "bw-pushup-diamond": {
+    "wgerId": 1551,
+    "english": "Push-Up",
+    "author": "Settebello",
+    "source": "https://wger.de/api/v2/exerciseinfo/1551/",
+    "imageUrl": "https://wger.de/media/exercise-images/1551/a6a9e561-3965-45c6-9f2b-ee671e1a3a45.png"
+  },
+  "bw-pike": {
+    "wgerId": 1551,
+    "english": "Push-Up",
+    "author": "Settebello",
+    "source": "https://wger.de/api/v2/exerciseinfo/1551/",
+    "imageUrl": "https://wger.de/media/exercise-images/1551/a6a9e561-3965-45c6-9f2b-ee671e1a3a45.png"
+  },
+  "bw-reverse-lunge": {
+    "wgerId": 999,
+    "english": "Reverse lunges",
+    "author": "philip",
+    "source": "https://wger.de/api/v2/exerciseinfo/999/",
+    "imageUrl": "https://wger.de/media/exercise-images/999/d0931eb3-8db0-4049-bb08-aa4036072056.jfif"
+  },
+  "bw-glute-bridge": {
+    "wgerId": 265,
+    "english": "Glute Bridge",
+    "author": "wger.de",
+    "source": "https://wger.de/api/v2/exerciseinfo/265/",
+    "imageUrl": "https://wger.de/media/exercise-images/265/7528acb4-b2cc-4b75-b6ae-d514cbd4f78b.png"
+  },
+  "bw-single-bridge": {
+    "wgerId": 265,
+    "english": "Glute Bridge",
+    "author": "wger.de",
+    "source": "https://wger.de/api/v2/exerciseinfo/265/",
+    "imageUrl": "https://wger.de/media/exercise-images/265/7528acb4-b2cc-4b75-b6ae-d514cbd4f78b.png"
+  },
+  "bw-calf": {
+    "wgerId": 622,
+    "english": "Standing Calf Raises",
+    "author": "clafal",
+    "source": "https://wger.de/api/v2/exerciseinfo/622/",
+    "imageUrl": "https://wger.de/media/exercise-images/622/9a429bd0-afd3-4ad0-8043-e9beec901c81.jpeg"
+  },
+  "bw-plank": {
+    "wgerId": 458,
+    "english": "Plank",
+    "author": "utkb",
+    "source": "https://wger.de/api/v2/exerciseinfo/458/",
+    "imageUrl": "https://wger.de/media/exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png"
+  },
+  "bw-side-plank": {
+    "wgerId": 458,
+    "english": "Plank",
+    "author": "utkb",
+    "source": "https://wger.de/api/v2/exerciseinfo/458/",
+    "imageUrl": "https://wger.de/media/exercise-images/458/b7bd9c28-9f1d-4647-bd17-ab6a3adf5770.png"
+  },
+  "db-floor-press": {
+    "wgerId": 1084,
+    "english": "Dumbbell Floor Press",
+    "author": "wger.de",
+    "source": "https://wger.de/api/v2/exerciseinfo/1084/",
+    "imageUrl": "https://wger.de/media/exercise-images/1084/91dd5a95-1c45-46f2-a074-de41b6ad599b.jpg"
+  },
+  "db-shoulder-press": {
+    "wgerId": 1968,
+    "english": "Single-arm dumbbell shoulder press",
+    "author": "wger.de",
+    "source": "https://wger.de/api/v2/exerciseinfo/1968/",
+    "imageUrl": "https://wger.de/media/exercise-images/1968/cd92e973-a0d9-4e5f-9011-5369012598d3.png"
+  },
+  "db-overhead-ext": {
+    "wgerId": 1519,
+    "english": "Overhead Triceps Extension",
+    "author": "benjamin.yildiz@proton.me",
+    "source": "https://wger.de/api/v2/exerciseinfo/1519/",
+    "imageUrl": "https://wger.de/media/exercise-images/1519/fab7f641-27d4-40b5-8edd-1a0a137bfd94.gif"
+  },
+  "db-hammer": {
+    "wgerId": 1567,
+    "english": "Alternating dumbbell hammer curl",
+    "author": "Mariano_O",
+    "source": "https://wger.de/api/v2/exerciseinfo/1567/",
+    "imageUrl": "https://wger.de/media/exercise-images/1567/0a8c155c-a48e-47e8-9df3-e39f025c6cad.png"
+  },
+  "db-pullover": {
+    "wgerId": 161,
+    "english": "Cross-Bench Dumbbell Pullovers",
+    "author": "wger.de",
+    "source": "https://wger.de/api/v2/exerciseinfo/161/",
+    "imageUrl": "https://wger.de/media/exercise-images/161/b9b1803e-2817-40bf-8ac7-e398ca86d8b4.png"
+  },
+  "db-goblet": {
+    "wgerId": 203,
+    "english": "Dumbbell Goblet Squat",
+    "author": "philip",
+    "source": "https://wger.de/api/v2/exerciseinfo/203/",
+    "imageUrl": "https://wger.de/media/exercise-images/203/1c052351-2af0-4227-aeb0-244008e4b0a8.jpeg"
+  },
+  "db-single-rdl": {
+    "wgerId": 1652,
+    "english": "Dumbbell Romanian Deadlift",
+    "author": "AlucardEvil40",
+    "source": "https://wger.de/api/v2/exerciseinfo/1652/",
+    "imageUrl": "https://wger.de/media/exercise-images/1652/0306c8c0-70cc-45d4-92de-6fa72ceaa834.webp"
+  }
+}

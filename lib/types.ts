@@ -1,0 +1,180 @@
+export const APP_KIND = "henglian-backup" as const;
+export const APP_VERSION = 1 as const;
+/** 单只哑铃的默认重量（公斤），没有个人设置和历史记录时使用。 */
+export const DEFAULT_DUMBBELL_KG = 3 as const;
+
+export type Mode = "travel" | "home";
+export type Goal = "muscle" | "shape" | "cut";
+export type Experience = "new" | "some" | "regular";
+export type Frequency = 3 | 4 | 5;
+export type Theme = "light" | "dark";
+export type Category = "chest" | "back" | "shoulders" | "arms" | "legs" | "core";
+export type Equipment = "bodyweight" | "dumbbell";
+export type DayType = "push" | "pull" | "legs" | "core" | "recovery" | "custom";
+export type ModeSource = "day" | "week" | "default";
+
+/** 单周自定义：按 ISO 周保存，每天可选具体部位、恢复，或留空用默认推荐。 */
+export type WeekFocusChoice = "chest" | "back" | "shoulders" | "glutes" | "legs" | "arms" | "core" | "conditioning" | "rest";
+export type WeekFocusMap = Record<string, Record<string, WeekFocusChoice>>;
+
+/** 每个动作的个人处方覆盖。weightKg 是单只哑铃重量，不是两只合计；留空的字段沿用推荐值。 */
+export interface ExercisePreference {
+  sets?: number;
+  weightKg?: number;
+}
+export type ExercisePreferenceMap = Record<string, ExercisePreference>;
+
+export interface Settings {
+  mode: Mode;
+  goal: Goal;
+  experience: Experience;
+  frequency: Frequency;
+  theme: Theme;
+  dayOverrides: Record<string, Mode>;
+  weekOverrides: Record<string, Mode>;
+  weekFocus: WeekFocusMap;
+  exercisePrefs: ExercisePreferenceMap;
+  setupDismissed: boolean;
+  sleepTarget: string;
+}
+
+/** 早睡打卡。date 是入睡那天，target 是当次目标时间的快照，改目标不影响历史判定。 */
+export interface SleepCheckIn {
+  id: string;
+  date: string;
+  bedtime: string;
+  target: string;
+  note: string;
+  createdAt: string;
+}
+
+export interface Exercise {
+  id: string;
+  name: string;
+  category: Category;
+  equipment: Equipment;
+  howTo: string;
+  cues: string[];
+  mistakes: string[];
+  timed: boolean;
+  perSide: boolean;
+  reps: Record<Goal, number>;
+  durationSec: Record<Goal, number>;
+  caution?: string;
+  level: Experience;
+}
+
+export interface PlannedExercise {
+  exerciseId: string;
+  sets: number;
+  reps?: number;
+  durationSec?: number;
+  restSec: number;
+  /** 单只哑铃重量（公斤）。徒手动作留空。 */
+  weightKg?: number;
+  role: "main" | "assist";
+}
+
+export interface SetRecord {
+  id: string;
+  targetReps?: number;
+  targetSec?: number;
+  actualReps?: number;
+  actualSec?: number;
+  weightKg?: number;
+  done: boolean;
+}
+
+export interface ExerciseRecord {
+  instanceId: string;
+  exerciseId: string;
+  name: string;
+  category: Category;
+  equipment: Equipment;
+  howTo: string;
+  cues: string[];
+  mistakes: string[];
+  caution?: string;
+  timed: boolean;
+  perSide: boolean;
+  restSec: number;
+  sets: SetRecord[];
+}
+
+export interface TimeSegment {
+  start: string;
+  end?: string;
+}
+
+export interface ActiveSession {
+  id: string;
+  status: "running" | "paused";
+  segments: TimeSegment[];
+  startedAt: string;
+  date: string;
+  mode: Mode;
+  goal: Goal;
+  dayType: DayType;
+  name: string;
+  templateId?: string;
+  notes: string;
+  exercises: ExerciseRecord[];
+}
+
+export interface CompletedSession {
+  id: string;
+  startedAt: string;
+  completedAt: string;
+  elapsedMs: number;
+  date: string;
+  mode: Mode;
+  goal: Goal;
+  dayType: DayType;
+  name: string;
+  templateId?: string;
+  notes: string;
+  exercises: ExerciseRecord[];
+  isSample: boolean;
+}
+
+export interface TemplateExercise {
+  instanceId: string;
+  exerciseId: string;
+  sets: number;
+  reps?: number;
+  durationSec?: number;
+  restSec: number;
+  weightKg?: number;
+}
+
+export interface Template {
+  id: string;
+  name: string;
+  mode: Mode | "any";
+  dayType: DayType;
+  exercises: TemplateExercise[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppState {
+  version: typeof APP_VERSION;
+  updatedAt: string;
+  settings: Settings;
+  templates: Template[];
+  sessions: CompletedSession[];
+  checkins: SleepCheckIn[];
+  active: ActiveSession | null;
+}
+
+export interface BackupFile {
+  kind: typeof APP_KIND;
+  version: typeof APP_VERSION;
+  exportedAt: string;
+  updatedAt: string;
+  settings: Settings;
+  templates: Template[];
+  sessions: CompletedSession[];
+  checkins: SleepCheckIn[];
+  active: ActiveSession | null;
+}

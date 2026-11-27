@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240" viewBox="0 0 200 240" role="img" aria-label="示意图，非真人，起始态">
+  <rect width="200" height="240" fill="#f6f1e7"/>
+  <line x1="16" y1="214" x2="184" y2="214" stroke="#c8bfb0" stroke-width="3"/>
+  <line x1="76" y1="94" x2="126" y2="116" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/>
+  <line x1="88" y1="102" x2="104" y2="126" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/><line x1="104" y1="126" x2="116" y2="152" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/>
+  <line x1="88" y1="80" x2="68" y2="96" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/><line x1="68" y1="96" x2="56" y2="116" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/>
+  <line x1="126" y1="116" x2="152" y2="150" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/><line x1="152" y1="150" x2="158" y2="198" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/>
+  <line x1="126" y1="116" x2="110" y2="156" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/><line x1="110" y1="156" x2="102" y2="200" stroke="#1f3d34" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="60" cy="84" r="12" fill="none" stroke="#1f3d34" stroke-width="5"/>
+  <text x="12" y="24" font-size="14" fill="#6b6258">起始态</text>
+  <text x="12" y="232" font-size="12" fill="#6b6258">示意图 · 非真人</text>
+</svg>

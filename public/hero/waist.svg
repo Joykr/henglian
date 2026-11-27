@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" role="img" aria-label="马甲线线条示意图">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F1F5ED"/>
+      <stop offset="1" stop-color="#F7EFE4"/>
+    </linearGradient>
+    <linearGradient id="waistHl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B7CFAE" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#D9C6A5" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="700" fill="url(#bg)"/>
+  <circle cx="600" cy="350" r="258" fill="#FFFFFF" opacity=".36"/>
+  <g fill="none" stroke="#315A4B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="600" cy="118" r="42"/>
+    <path d="M582 160 L582 190 M618 160 L618 190"/>
+    <path d="M582 190 C548 180 516 191 492 216 L452 358 L478 500"/>
+    <path d="M618 190 C652 180 684 191 708 216 L748 358 L722 500"/>
+    <path d="M582 190 C566 250 560 352 570 470"/>
+    <path d="M618 190 C634 250 640 352 630 470"/>
+    <path d="M570 470 Q600 492 630 470"/>
+    <path d="M570 470 L550 700 M630 470 L650 700"/>
+  </g>
+  <g fill="url(#waistHl)" stroke="#315A4B" stroke-width="2.5">
+    <path d="M566 268 C584 262 594 266 598 276 L596 318 C582 324 570 320 566 312 Z"/>
+    <path d="M634 268 C616 262 606 266 602 276 L604 318 C618 324 630 320 634 312 Z"/>
+    <path d="M568 326 C584 320 594 324 598 334 L596 382 C582 388 570 382 566 374 Z"/>
+    <path d="M632 326 C616 320 606 324 602 334 L604 382 C618 388 630 382 634 374 Z"/>
+  </g>
+  <g fill="none" stroke="#315A4B" stroke-width="5" stroke-linecap="round">
+    <path d="M562 246 C532 292 536 354 566 410"/>
+    <path d="M638 246 C668 292 664 354 634 410"/>
+    <path d="M600 262 L600 404"/>
+    <path d="M574 412 Q600 424 626 412"/>
+  </g>
+  <g fill="#315A4B" opacity=".32">
+    <circle cx="516" cy="300" r="5"/>
+    <circle cx="684" cy="300" r="5"/>
+    <circle cx="526" cy="392" r="4"/>
+    <circle cx="674" cy="392" r="4"/>
+  </g>
+</svg>

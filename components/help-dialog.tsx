@@ -21,7 +21,7 @@ export function HelpDialog({ open, onOpenChange }: { open: boolean; onOpenChange
           <p>{BODYWEIGHT_BACK_LIMIT}</p>
         </section>
         <section className="space-y-2 text-sm leading-6">
-          <h2 className="font-medium">数据只在这台设备</h2>
+          <h2 className="font-medium">账号与云端记录</h2>
           <p>{STORAGE_NOTICE}</p>
         </section>
         <section className="space-y-2 text-sm leading-6">

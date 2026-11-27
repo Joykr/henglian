@@ -15,8 +15,6 @@ import { DEFAULT_DUMBBELL_KG, type Exercise, type PlannedExercise, type WeekFocu
 import { draftToTemplate } from "@/lib/templates";
 import { createActiveSession, exerciseRecord, lastWeight, validateCompletedEdit } from "@/lib/session";
 import { createId } from "@/lib/format";
-import { ModePanel } from "@/components/mode-panel";
-import { SleepCheckinCard } from "@/components/sleep-checkin-card";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { ExerciseInfo } from "@/components/exercise-info";
 import { PoseSteps } from "@/components/pose-steps";
@@ -187,10 +185,6 @@ export function TodayView() {
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
-      <div data-testid="scene-bar" className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 px-1 py-1 sm:px-2">
-        <ModePanel />
-        <SleepCheckinCard />
-      </div>
       <HeroCarousel />
       {!state.settings.setupDismissed ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-secondary px-4 py-3">

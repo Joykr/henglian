@@ -44,9 +44,11 @@ async function saveHistoryDate(date, minutes) {
 try {
   await page.goto(base, { waitUntil: "networkidle" });
   await dismiss();
-  await page.getByRole("button", { name: "目标与经验" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "修改" }).click();
   await page.getByRole("dialog").getByText("增肌", { exact: true }).click();
   await page.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("link", { name: "今日" }).click();
   await page.getByRole("button", { name: /周.*推/ }).first().click();
   await page.locator("article > ol").getByText("哑铃地板卧推").waitFor();
   const muscle = await page.locator("article").innerText();
@@ -61,25 +63,31 @@ try {
   await page.screenshot({ path: path.join(outDir, "02-travel-push.png") });
   await page.getByRole("button", { name: "默认使用居家版" }).click();
 
-  await page.getByRole("button", { name: "目标与经验" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "修改" }).click();
   await page.getByRole("dialog").getByText("塑形", { exact: true }).click();
   await page.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("link", { name: "今日" }).click();
   await page.getByRole("button", { name: /周.*推/ }).first().click();
   const shape = await page.locator("article").innerText();
   record("T2b", "塑形休息", shape.includes("60"), "塑形卡片含 60 秒");
 
-  await page.getByRole("button", { name: "目标与经验" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "修改" }).click();
   await page.getByRole("dialog").getByText("减脂", { exact: true }).click();
   await page.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("link", { name: "今日" }).click();
   await page.getByRole("button", { name: /周.*推/ }).first().click();
   await page.locator("article > ol").getByText("原地踏步").waitFor();
   const cut = await page.locator("article").innerText();
   record("T2c", "减脂收尾", cut.includes("原地踏步") && cut.includes("45"), "减脂推日含原地踏步与 45 秒");
 
-  await page.getByRole("button", { name: "目标与经验" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "修改" }).click();
   await page.getByRole("dialog").getByText("塑形", { exact: true }).click();
   await page.getByRole("button", { name: "完成" }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await page.getByRole("link", { name: "今日" }).click();
 
   const focuses = ["chest", "back", "shoulders", "glutes", "legs", "arms", "core", "conditioning"];
   await page.screenshot({ path: path.join(outDir, "00-eight-parts.png") });
@@ -381,7 +389,7 @@ try {
   await page.screenshot({ path: path.join(outDir, "10-day-detail.png") });
 
   const beforeExport = JSON.parse(await page.evaluate(() => localStorage.getItem("henglian.v1")));
-  await page.getByRole("link", { name: "数据" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "导出 JSON" }).click();
   const download = await downloadPromise;

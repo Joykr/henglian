@@ -23,9 +23,11 @@ page.setDefaultTimeout(20000);
 try {
   await page.goto(base, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "先看看" }).click();
-  await page.getByRole("button", { name: "目标与经验" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "修改" }).click();
   await page.getByRole("dialog").getByText("增肌", { exact: true }).click();
   await page.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("link", { name: "今日" }).click();
   await page.getByText("4 组").first().waitFor();
   const muscleText = await page.locator("main").innerText();
   record("增肌参数", muscleText.includes("4 组") && muscleText.includes("90"), "主界面出现 4 组与 90 秒休息");
@@ -38,16 +40,20 @@ try {
   await page.screenshot({ path: path.join(outDir, "travel-plan.png") });
 
   await page.getByRole("button", { name: "默认使用居家版" }).click();
-  await page.getByRole("button", { name: "目标与经验" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "修改" }).click();
   await page.getByRole("dialog").getByText("减脂", { exact: true }).click();
   await page.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("link", { name: "今日" }).click();
   await page.locator("main").getByText("原地踏步", { exact: true }).waitFor();
   const cutText = await page.locator("main").innerText();
   record("减脂燃脂收尾", cutText.includes("原地踏步") && cutText.includes("45"), "减脂计划包含原地踏步，休息约 45 秒");
 
-  await page.getByRole("button", { name: "目标与经验" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
+  await page.getByRole("button", { name: "修改" }).click();
   await page.getByRole("dialog").getByText("塑形", { exact: true }).click();
   await page.getByRole("button", { name: "完成" }).click();
+  await page.getByRole("link", { name: "今日" }).click();
   await page.locator("main").getByText(/休 60 秒/).first().waitFor();
   record("塑形参数", (await page.locator("main").innerText()).includes("60"), "塑形休息约 60 秒");
 
@@ -90,7 +96,7 @@ try {
   await page.keyboard.press("Escape");
   record("完成训练", true, "填写备注后保存，并进入月历");
 
-  await page.getByRole("link", { name: "数据" }).click();
+  await page.getByRole("link", { name: "我的" }).click();
   await page.locator("#backup-file").setInputFiles(path.join(root, "tmp-demo-backup.json"));
   await page.getByRole("button", { name: "合并到本机" }).click();
   await page.getByText("已合并").waitFor();

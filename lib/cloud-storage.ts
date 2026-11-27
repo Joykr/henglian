@@ -40,7 +40,7 @@ export async function loadCloudState(nowIso = new Date().toISOString()): Promise
   if (!parsed.ok) {
     return {
       state: initialState(nowIso),
-      warning: "云端备份格式无效，已从空白记录开始。请用「数据」页导入你导出的 JSON。",
+      warning: "云端备份格式无效，已从空白记录开始。请用「我的」页导入你导出的 JSON。",
     };
   }
 

@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRightIcon, HelpIcon, MoonIcon, NavCalendarIcon, NavDataIcon, NavLibraryIcon, NavPlansIcon, NavTodayIcon, PlayIcon, SettingsIcon, SunIcon } from "@/components/pictograms";
+import { ChevronRightIcon, HelpIcon, NavCalendarIcon, NavDataIcon, NavLibraryIcon, NavPlansIcon, NavTodayIcon, PlayIcon } from "@/components/pictograms";
+import { ModePanel } from "@/components/mode-panel";
+import { SleepCheckinCard } from "@/components/sleep-checkin-card";
 import { STORAGE_NOTICE } from "@/lib/copy";
 import { elapsedMs } from "@/lib/session";
 import { formatClock } from "@/lib/format";
 import { HelpDialog } from "@/components/help-dialog";
-import { SettingsDialog } from "@/components/settings-dialog";
 import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
 
@@ -17,15 +18,14 @@ const NAV = [
   { href: "/plans", label: "计划", icon: NavPlansIcon },
   { href: "/library", label: "动作", icon: NavLibraryIcon },
   { href: "/calendar", label: "月历", icon: NavCalendarIcon },
-  { href: "/data", label: "数据", icon: NavDataIcon },
+  { href: "/data", label: "我的", icon: NavDataIcon },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isLogin = pathname === "/login";
-  const { ready, warning, syncing, state, dispatch } = useStore();
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { ready, warning, syncing, state } = useStore();
   const [helpOpen, setHelpOpen] = useState(false);
   // 点击后先高亮目标 tab，不等路由响应，避免切换时的“卡住没反应”。
   const [optimisticPath, setOptimisticPath] = useState(pathname);
@@ -77,41 +77,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="min-w-0">
           <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-foreground/[0.06] bg-background/70 px-4 py-3 backdrop-blur-xl lg:px-8">
-            <Link href="/" aria-label="衡练首页" className="flex items-center gap-2.5">
-              <Mark />
-              <span className="font-heading text-xl tracking-tight sm:text-2xl">衡练</span>
-            </Link>
-            <div className="inline-flex items-center gap-2">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={state.settings.theme === "dark"}
-                aria-label={state.settings.theme === "dark" ? "切换浅色" : "切换深色"}
-                title={state.settings.theme === "dark" ? "切换浅色" : "切换深色"}
-                data-mode={state.settings.theme}
-                data-testid="theme-switch"
-                className="theme-switch focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                onClick={() => dispatch({ type: "patch-settings", theme: state.settings.theme === "dark" ? "light" : "dark" })}
-              >
-                <span aria-hidden="true" className="theme-switch-thumb" />
-                <span aria-hidden="true" className="theme-switch-icon" data-active={state.settings.theme === "dark"}>
-                  <MoonIcon className="size-3.5" />
-                </span>
-                <span aria-hidden="true" className="theme-switch-icon" data-active={state.settings.theme === "light"}>
-                  <SunIcon className="size-3.5" />
-                </span>
-              </button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="header-controls size-9 rounded-full border-0 hover:bg-foreground/[0.07]"
-                style={{ transform: "none", translate: "none", scale: "none" }}
-                aria-label="目标与经验"
-                title="目标与经验"
-                onClick={() => setSettingsOpen(true)}
-              ><SettingsIcon /></Button>
-            </div>
+            <ModePanel />
+            <SleepCheckinCard />
           </header>
           {warning ? <p className="mx-4 mt-4 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive lg:mx-8" role="status">{warning}</p> : null}
           {syncing ? <p className="mx-4 mt-2 text-xs text-muted-foreground lg:mx-8" role="status">正在同步到云端…</p> : null}
@@ -160,7 +127,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         })}
       </nav>
       <p className="sr-only">{STORAGE_NOTICE}</p>
-      <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </div>
   );
@@ -192,23 +158,6 @@ function scheduleIdle(callback: () => void): number {
 function cancelIdle(handle: number): void {
   if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(handle);
   else window.clearTimeout(handle);
-}
-
-function Mark() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 32 32" className="size-8 drop-shadow-[0_3px_8px_color-mix(in_oklch,var(--primary)_45%,transparent)]">
-      <defs>
-        <linearGradient id="markGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="color-mix(in oklch, var(--primary) 78%, oklch(0.7 0.16 155))" />
-          <stop offset="1" stopColor="var(--primary)" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="10" fill="url(#markGrad)" />
-      <rect x="7" y="8" width="18" height="3" rx="1.5" fill="white" />
-      <rect x="7" y="14.5" width="14" height="3" rx="1.5" fill="white" />
-      <rect x="7" y="21" width="10" height="3" rx="1.5" fill="white" />
-    </svg>
-  );
 }
 
 function isCurrent(pathname: string, href: string) {

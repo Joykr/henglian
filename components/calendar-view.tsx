@@ -1,20 +1,23 @@
 "use client";
 
+import { AssistantMascot } from "@/components/assistant-mascot";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AddRecordIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, FlameIcon, MoonIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
+import { AddRecordIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, MoonIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
 import { DEFAULT_SLEEP_TARGET, isOnTime } from "@/lib/checkins";
 import { summarizeMonth } from "@/lib/calendar";
 import { DAY_LABEL, MODE_LABEL } from "@/lib/copy";
 import { formatLocalDate, parseLocalDate, shiftMonth } from "@/lib/dates";
+import { HEALTH_RANGE_LABEL, MAX_HEALTH_RANGES, generateHealthCycles, healthRangeOnDate, healthRangesOnDate, recoveryDatesOf, validateHealthRange, type HealthCycleBatch, type HealthRange, type HealthRangeKind } from "@/lib/health-ranges";
 import { estimateCompletedSessionKcal, formatKcal } from "@/lib/calories";
 import { createId, formatDuration } from "@/lib/format";
 import { FOCUS_LABEL, FOCUS_ORDER, type SessionFocus } from "@/lib/programs";
-import { durationHeat, focusIconsForSessions, focusesFromSession } from "@/lib/session-display";
+import { durationHeat, focusIconsForSessions, focusShortLabel, focusesFromSession } from "@/lib/session-display";
 import { addHistoryExercise, addHistorySet, clockFromIso, localDateTime, removeHistoryExercise, removeHistorySet, validateCompletedEdit, withSessionClock } from "@/lib/session";
 import { resolveMode } from "@/lib/mode";
 import type { CompletedSession, DayType, Goal, Mode, SetRecord } from "@/lib/types";
 import { ExercisePicker } from "@/components/exercise-picker";
+import { HealthRangeDialog } from "@/components/health-range-dialog";
 import { DesignIcon, ModeIcon } from "@/components/marks";
 import { SessionPhotoEditor, SessionPhotoGallery } from "@/components/session-photos";
 import { useStore } from "@/components/store";
@@ -38,6 +41,11 @@ export function CalendarView() {
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [startOpen, setStartOpen] = useState(false);
   const [startDraft, setStartDraft] = useState("");
+  const [healthOpen, setHealthOpen] = useState(false);
+  const [healthKind, setHealthKind] = useState<HealthRangeKind>("period");
+  const [healthDraft, setHealthDraft] = useState<HealthRange>(() => blankHealthRange(formatLocalDate(new Date()), "period"));
+  const [healthErrors, setHealthErrors] = useState<string[]>([]);
+  const recoveryDates = useMemo(() => recoveryDatesOf(state.sessions), [state.sessions]);
   const cells = useMemo(() => summarizeMonth(state.sessions, cursor.getFullYear(), cursor.getMonth()), [cursor, state.sessions]);
   const selectedSessions = state.sessions.filter((session) => session.date === selected).sort((a, b) => a.completedAt.localeCompare(b.completedAt));
   const trainingStartedOn = state.settings.trainingStartedOn || "";
@@ -102,6 +110,45 @@ export function CalendarView() {
     setSelected(target);
   }
 
+  function openHealth(kind: HealthRangeKind = "period", date?: string | null, range?: HealthRange) {
+    setHealthKind(kind);
+    setHealthDraft(range ? { ...range } : blankHealthRange(date ?? selected ?? today, kind));
+    setHealthErrors([]);
+    setHealthOpen(true);
+  }
+
+  function changeHealthKind(kind: HealthRangeKind) {
+    setHealthKind(kind);
+    setHealthDraft((current) => ({ ...current, kind }));
+    setHealthErrors([]);
+  }
+
+  function saveHealth() {
+    const next: HealthRange = { ...healthDraft, kind: healthKind, note: healthDraft.note.trim() };
+    const errors = validateHealthRange(next, state.healthRanges.filter((item) => item.id !== next.id), recoveryDates);
+    setHealthErrors(errors);
+    if (errors.length > 0) return;
+    dispatch({ type: "save-health-range", range: next });
+    setHealthOpen(false);
+    setSelected(next.start);
+  }
+
+  function deleteHealth(id: string) {
+    dispatch({ type: "delete-health-range", id });
+    if (healthDraft.id === id) {
+      setHealthDraft(blankHealthRange(selected ?? today, healthKind));
+      setHealthErrors([]);
+    }
+  }
+
+  function createHealthCycles(input: HealthCycleBatch) {
+    const result = generateHealthCycles(input, state.healthRanges, recoveryDates);
+    const capacity = Math.max(0, MAX_HEALTH_RANGES - state.healthRanges.length);
+    const accepted = result.ranges.slice(0, capacity);
+    if (accepted.length > 0) dispatch({ type: "add-health-ranges", ranges: accepted });
+    return { created: accepted.length, skipped: result.skipped + (result.ranges.length - accepted.length) };
+  }
+
   function changeMonth(delta: number) {
     const next = shiftMonth(cursor, delta);
     const key = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
@@ -158,6 +205,20 @@ export function CalendarView() {
             回到今天
           </button>
         ) : null}
+
+        <button
+          type="button"
+          className="cal-today-chip cal-health-btn shrink-0"
+          data-testid="open-health-ranges"
+          title="记录姨妈期或长痘修养的起止日期"
+          onClick={() => openHealth()}
+        >
+          <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+            <span className="cal-health-dot is-period" />
+            <span className="cal-health-dot is-acne" />
+          </span>
+          身体记录
+        </button>
 
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5">
           {trainingStartedOn ? (
@@ -224,11 +285,12 @@ export function CalendarView() {
                 : isStartDay ? "start"
                   : cell.date > today ? "future"
                     : "active";
-            const singleFocus = focusIcons.length === 1 ? focusIcons[0] : null;
-            const singleLabel = singleFocus && singleFocus !== "rest" && singleFocus !== "sport"
-              ? FOCUS_LABEL[singleFocus as SessionFocus]?.replace(/^练/, "").replace(/^全身/, "") ?? null
-              : singleFocus === "rest" ? "恢复" : null;
+            const cellLabel = focusIcons.length === 0 ? null
+              : focusIcons.length === 1 ? focusShortLabel(focusIcons[0])
+                : `${focusShortLabel(focusIcons[0]) ?? "训练"}等`;
             const unloggedStreak = cell.inMonth && count === 0 && (cellPhase === "active" || cellPhase === "start");
+            const periodMark = healthRangeOnDate(cell.date, state.healthRanges, "period");
+            const acneMark = healthRangeOnDate(cell.date, state.healthRanges, "acne");
             return (
               <button
                 key={cell.date}
@@ -236,21 +298,23 @@ export function CalendarView() {
                 type="button"
                 data-testid={`day-${cell.date}`}
                 aria-pressed={isSelected}
-                aria-label={`${cell.date}${beforeStart ? "，训练起点之前" : isStartDay ? "，训练起点" : ""}${recoveryOnly ? "，恢复日" : ""}${unloggedStreak ? "，坚持区间尚未细记" : ""}${workoutLabel ? `，训练 ${workoutLabel}` : unloggedStreak || recoveryOnly ? "" : "，无训练"}${minutes > 0 ? `，${formatDuration(minutes * 60000)}` : ""}${checkin ? (sleepOnTime ? "，早睡达标" : "，早睡未达标") : ""}`}
+                aria-label={`${cell.date}${beforeStart ? "，训练起点之前" : isStartDay ? "，训练起点" : ""}${recoveryOnly ? "，恢复日" : ""}${unloggedStreak ? "，坚持区间尚未细记" : ""}${workoutLabel ? `，训练 ${workoutLabel}` : unloggedStreak || recoveryOnly ? "" : "，无训练"}${minutes > 0 ? `，${formatDuration(minutes * 60000)}` : ""}${checkin ? (sleepOnTime ? "，早睡达标" : "，早睡未达标") : ""}${periodMark ? `，${HEALTH_RANGE_LABEL.period}第 ${periodMark.dayIndex} 天` : ""}${acneMark ? `，${HEALTH_RANGE_LABEL.acne}第 ${acneMark.dayIndex} 天` : ""}`}
                 data-heat={heat || undefined}
                 data-phase={cellPhase}
-                data-kind={recoveryOnly ? "recovery" : undefined}
+                data-kind={unloggedStreak ? "unlogged" : recoveryOnly && !acneMark ? "recovery" : undefined}
+                data-period={periodMark ? "true" : "false"}
+                data-acne={acneMark ? "true" : "false"}
                 data-selected={isSelected ? "true" : "false"}
                 data-today={isToday ? "true" : "false"}
                 onClick={() => openDay(cell.date)}
                 className={[
-                  "cal-glass flex h-full min-h-0 flex-col rounded-[1rem] p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-transparent sm:rounded-[1.15rem] sm:p-2",
+                  "cal-glass flex h-full min-h-0 flex-col rounded-[12px] p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-transparent sm:rounded-[14px] sm:p-2",
                   !cell.inMonth ? "opacity-35" : "",
                   beforeStart ? "opacity-45" : "",
                   !cell.inMonth && !heat && !recoveryOnly ? "bg-transparent shadow-none backdrop-blur-none" : "",
                 ].join(" ")}
               >
-                <span className="cal-dayhead flex shrink-0 items-start justify-between gap-0.5">
+                <span className="cal-dayhead flex shrink-0 items-start justify-between gap-0.5" data-zone="head">
                   <span className={`cal-daynum${isToday ? " is-today" : ""}`}>{Number(cell.date.slice(-2))}</span>
                   {checkin ? (
                     <span
@@ -264,37 +328,30 @@ export function CalendarView() {
                   ) : null}
                 </span>
 
-                <span className="mt-auto flex min-h-0 flex-1 flex-col items-center justify-center overflow-visible py-0.5">
+                <span className="cal-cell-body flex min-h-0 flex-1 flex-col items-center justify-center py-0.5 pb-1.5 sm:pb-2.5" data-zone="body">
                   {shownIcons.length > 0 ? (
                     <span className="flex shrink-0 flex-col items-center gap-0.5">
                       <span className="inline-flex items-center justify-center gap-0.5">
                         {shownIcons.map((name) => (
-                          <DesignIcon key={name} name={name} className="size-5 opacity-90 sm:size-6" />
+                          <DesignIcon key={name} name={name} className="size-5 sm:size-6" />
                         ))}
-                        {extraIcons > 0 ? <span className="text-[9px] font-medium leading-tight text-foreground/50">+{extraIcons}</span> : null}
+                        {extraIcons > 0 ? <span className="cal-cell-extra">+{extraIcons}</span> : null}
                       </span>
-                      {singleLabel ? <span className="max-w-full truncate text-[10px] font-medium leading-tight text-foreground/70">{singleLabel}</span> : null}
+                      {cellLabel ? <span className="cal-cell-label">{cellLabel}</span> : null}
+                    </span>
+                  ) : unloggedStreak ? (
+                    <span className="inline-flex shrink-0 flex-col items-center gap-0.5" title="坚持区间，尚未细记">
+                      <DesignIcon name="rest" className="size-5 opacity-60 sm:size-6" />
+                      <span className="cal-cell-label is-unlogged">未记</span>
                     </span>
                   ) : count > 0 ? (
-                    <DesignIcon name="sport" className="size-5 shrink-0 opacity-85 sm:size-6" />
-                  ) : unloggedStreak ? (
-                    <span
-                      className="inline-flex shrink-0 flex-col items-center gap-0.5 text-primary/60"
-                      title="坚持区间，尚未细记"
-                    >
-                      <FlameIcon className="size-3.5 sm:size-4" />
-                      <span className="text-[9px] font-medium leading-tight tracking-wide">未记</span>
+                    <span className="flex shrink-0 flex-col items-center gap-0.5">
+                      <DesignIcon name="sport" className="size-5 sm:size-6" />
+                      {cellLabel ? <span className="cal-cell-label">{cellLabel}</span> : null}
                     </span>
                   ) : null}
                 </span>
 
-                {count > 1 ? (
-                  <span className="flex shrink-0 items-center justify-center gap-1 pb-0.5" aria-label={`${count} 次训练`} title={`${count} 次训练`}>
-                    {Array.from({ length: Math.min(count, 3) }, (_, index) => (
-                      <span key={index} className="size-1 rounded-full bg-foreground/35" />
-                    ))}
-                  </span>
-                ) : <span className="h-1.5 shrink-0" aria-hidden="true" />}
               </button>
             );
           })}
@@ -305,9 +362,11 @@ export function CalendarView() {
           <span className="inline-flex items-center gap-1"><span className="heat-2 inline-block size-2.5 rounded-sm" />中</span>
           <span className="inline-flex items-center gap-1"><span className="heat-3 inline-block size-2.5 rounded-sm" />长</span>
           <span className="inline-flex items-center gap-1"><span className="heat-4 inline-block size-2.5 rounded-sm" />很长</span>
-          <span className="inline-flex items-center gap-1 text-primary/70"><FlameIcon className="size-2.5" />未记</span>
+          <span className="inline-flex items-center gap-1"><span className="unlogged-swatch inline-block size-2.5 rounded-sm" />未记</span>
           <span className="inline-flex items-center gap-1"><span className="recovery-swatch inline-block size-2.5 rounded-sm" />恢复</span>
           <span className="inline-flex items-center gap-1"><MoonIcon className="size-2.5" />早睡</span>
+          <span className="inline-flex items-center gap-1"><span className="cal-legend-rail is-period" />姨妈</span>
+          <span className="inline-flex items-center gap-1"><span className="cal-legend-rail is-acne" />长痘</span>
         </div>
       </section>
 
@@ -320,6 +379,7 @@ export function CalendarView() {
                 <DrawerDescription>
                   {selectedSessions.length > 0 ? `${selectedSessions.length} 条训练记录` : "暂无训练记录"}
                   {selectedCheckin ? " · 已早睡打卡" : ""}
+                  {selected ? healthRangesOnDate(selected, state.healthRanges).map((mark) => ` · ${HEALTH_RANGE_LABEL[mark.range.kind]}第 ${mark.dayIndex} 天`).join("") : ""}
                 </DrawerDescription>
               </div>
               <Button
@@ -352,8 +412,39 @@ export function CalendarView() {
                 </span>
               </div>
             ) : null}
+            {selected && healthRangesOnDate(selected, state.healthRanges).length > 0 ? (
+              <div className="space-y-2">
+                {healthRangesOnDate(selected, state.healthRanges).map((mark) => (
+                  <div
+                    key={mark.range.id}
+                    data-testid={`day-health-${mark.range.kind}`}
+                    className={`cal-health-card is-${mark.range.kind} rounded-xl px-3 py-2.5`}
+                  >
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`cal-health-dot is-${mark.range.kind}`} aria-hidden="true" />
+                      <span className="text-sm font-medium">
+                        {HEALTH_RANGE_LABEL[mark.range.kind]} · 第 {mark.dayIndex}/{mark.dayCount} 天
+                      </span>
+                      <button
+                        type="button"
+                        className="ml-auto text-xs text-muted-foreground underline underline-offset-2"
+                        onClick={() => openHealth(mark.range.kind, selected, mark.range)}
+                      >编辑</button>
+                    </div>
+                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+                      {mark.range.start} — {mark.range.end}
+                      {mark.range.note ? ` · ${mark.range.note}` : ""}
+                    </p>
+                    {mark.range.kind === "acne" && selectedSessions.some((session) => session.dayType === "recovery") ? (
+                      <p className="mt-1 text-[11px] text-destructive">这天还记了恢复日，两者互斥；请删掉恢复记录或调整长痘区间。</p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            ) : null}
             {selected && selectedSessions.length === 0 ? (
               <div className="rounded-2xl bg-secondary/50 px-4 py-5 text-center">
+                <AssistantMascot mood="comfort" size={56} className="mx-auto mb-1" />
                 <p className="text-sm font-medium">
                   {selected > today ? "未来的日子，还不能补记"
                     : trainingStartedOn && selected < trainingStartedOn ? "还在训练起点之前"
@@ -383,7 +474,7 @@ export function CalendarView() {
                   <p className="mt-1 text-xs text-muted-foreground">恢复日 · 无时长与环境</p>
                 ) : (
                   <p className="mt-1 inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
-                    <ModeIcon mode={session.mode} className="size-3.5" />
+                    <ModeIcon mode={session.mode} colored className="h-4 w-5.5" />
                     {MODE_LABEL[session.mode]} · {formatDuration(session.elapsedMs)}
                     {burn != null ? (
                       <>
@@ -462,6 +553,22 @@ export function CalendarView() {
         </DialogContent>
       </Dialog>
 
+      <HealthRangeDialog
+        open={healthOpen}
+        kind={healthKind}
+        defaultBatchDate={selected ?? today}
+        ranges={state.healthRanges}
+        draft={healthDraft}
+        errors={healthErrors}
+        onOpenChange={(open) => { setHealthOpen(open); if (!open) setHealthErrors([]); }}
+        onKindChange={changeHealthKind}
+        onDraftChange={setHealthDraft}
+        onSave={saveHealth}
+        onEdit={(range) => openHealth(range.kind, range.start, range)}
+        onDelete={deleteHealth}
+        onCreateCycles={createHealthCycles}
+      />
+
       <Dialog open={draftOpen} onOpenChange={(open) => { if (!open) { discardUnsavedPhotos(creating, editing, state.sessions); setCreating(null); setEditing(null); setErrors([]); } }}>
         <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg" showCloseButton>
           <DialogHeader>
@@ -477,7 +584,7 @@ export function CalendarView() {
               onChange={(next) => { if (creating) setCreating(next); else setEditing(next); }}
               onCancel={() => { discardUnsavedPhotos(creating, editing, state.sessions); setCreating(null); setEditing(null); setErrors([]); }}
               onSave={() => {
-                const nextErrors = validateCompletedEdit(draft, today);
+                const nextErrors = validateCompletedEdit(draft, today, state.healthRanges);
                 setErrors(nextErrors);
                 if (nextErrors.length > 0) return;
                 if (creating) {
@@ -767,6 +874,17 @@ function blankSession(date: string, goal: Goal, mode: Mode): CompletedSession {
     notes: "",
     exercises: [],
     isSample: false,
+  };
+}
+
+function blankHealthRange(date: string, kind: HealthRangeKind): HealthRange {
+  return {
+    id: createId("hr"),
+    kind,
+    start: date,
+    end: date,
+    note: "",
+    createdAt: new Date().toISOString(),
   };
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { MascotAvatar } from "@/components/assistant-mascot";
 import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { BodyMetricsPanel } from "@/components/body-metrics-panel";
@@ -71,16 +72,19 @@ export function DataView() {
         <div className="flex items-start gap-4">
           <div
             aria-hidden="true"
-            className="mine-avatar flex size-14 shrink-0 items-center justify-center rounded-2xl text-xl font-semibold text-primary-foreground"
+            className={`mine-avatar relative size-14 shrink-0 rounded-2xl sm:size-16 ${state.active ? "mine-avatar-live" : ""}`}
           >
-            {initial}
+            <div className="size-full overflow-hidden rounded-2xl">
+              <MascotAvatar active={Boolean(state.active)} />
+            </div>
+            <span className="mine-avatar-badge">{initial}</span>
           </div>
           <div className="min-w-0 flex-1 pt-0.5">
             <h1 className="font-heading text-[1.85rem] font-semibold leading-none tracking-[-0.02em] sm:text-[2.1rem]">我的</h1>
             <p className="mt-2 truncate text-[13px] text-muted-foreground" title={email}>{email}</p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <span className="mine-chip">
-                <ModeIcon mode={resolved.mode} className="size-3.5" />
+                <ModeIcon mode={resolved.mode} colored className="h-4 w-5.5" />
                 {MODE_LABEL[resolved.mode]}
               </span>
               <span className="mine-chip">
@@ -133,9 +137,8 @@ export function DataView() {
 
       <section className="soft-card rounded-3xl px-5 py-5 sm:px-6" aria-labelledby="mine-stats-title">
         <h2 id="mine-stats-title" className="font-heading text-lg font-semibold tracking-tight">训练概览</h2>
-        <div className="mine-stats mt-4">
+        <div className="mine-stats mt-4" data-cols="3">
           <Stat n={realCount} label="已练" />
-          <Stat n={state.templates.length} label="模板" />
           <Stat n={customCount} label="自建动作" />
           <Stat n={state.checkins.length} label="早睡" />
         </div>

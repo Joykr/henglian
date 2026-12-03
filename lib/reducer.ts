@@ -3,12 +3,13 @@ import { DEFAULT_SLEEP_TARGET, validateCheckin } from "@/lib/checkins";
 import { buildCustomExercise, isCustomExerciseId, MAX_CUSTOM_EXERCISES, validateCustomInput, type CustomExerciseInput } from "@/lib/custom-exercises";
 import { parseLocalDate } from "@/lib/dates";
 import { getExercise } from "@/lib/exercises";
+import { MAX_HEALTH_RANGES, recoveryDatesOf, validateHealthRange } from "@/lib/health-ranges";
 import { clearTemporaryMode, setDayMode, setDefaultMode, setWeekMode } from "@/lib/mode";
 import { buildSampleSessions } from "@/lib/sample";
 import { patchSet, pauseSession, replaceActiveExercise, resumeSession, toCompleted, validateCompletedEdit, type SetPatch } from "@/lib/session";
 import { templateToDraft, validateDraft } from "@/lib/templates";
 import { backupToState } from "@/lib/transfer";
-import type { ActiveSession, AppState, BackupFile, CompletedSession, Exercise, ExercisePreference, ExercisePreferenceMap, Experience, Frequency, Goal, Mode, SleepCheckIn, Template, WeekFocusChoice, WeekFocusMap } from "@/lib/types";
+import type { ActiveSession, AppState, BackupFile, CompletedSession, Exercise, ExercisePreference, ExercisePreferenceMap, Experience, Frequency, Goal, HealthRange, Mode, SleepCheckIn, Template, WeekFocusChoice, WeekFocusMap } from "@/lib/types";
 
 const WEEK_FOCUS_CHOICES = new Set<WeekFocusChoice>(["chest", "back", "shoulders", "glutes", "legs", "arms", "core", "conditioning", "rest"]);
 const PREF_RANGES: Record<Exclude<keyof ExercisePreference, "weightKg">, [number, number]> = {
@@ -51,6 +52,9 @@ export type Action =
   | { type: "reset-exercise-pref"; exerciseId: string }
   | { type: "checkin-sleep"; checkin: SleepCheckIn; today: string }
   | { type: "delete-checkin"; id: string }
+  | { type: "save-health-range"; range: HealthRange }
+  | { type: "add-health-ranges"; ranges: HealthRange[] }
+  | { type: "delete-health-range"; id: string }
   | { type: "replace-exercise"; exerciseIndex: number; exerciseId: string }
   | { type: "save-template"; template: Template }
   | { type: "delete-template"; id: string }
@@ -94,6 +98,7 @@ export function initialState(nowIso = "1970-01-01T00:00:00.000Z"): AppState {
     templates: [],
     sessions: [],
     checkins: [],
+    healthRanges: [],
     customExercises: [],
     bodyMetrics: [],
     active: null,
@@ -200,6 +205,32 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
     }
     case "delete-checkin":
       return stamp({ ...state, checkins: state.checkins.filter((item) => item.id !== action.id) }, nowIso);
+    case "save-health-range": {
+      const exists = state.healthRanges.some((item) => item.id === action.range.id);
+      const others = state.healthRanges.filter((item) => item.id !== action.range.id);
+      if (validateHealthRange(action.range, others, recoveryDatesOf(state.sessions)).length > 0) return state;
+      if (!exists && others.length >= MAX_HEALTH_RANGES) return state;
+      const healthRanges = [...others, action.range].sort((a, b) => a.start.localeCompare(b.start) || a.kind.localeCompare(b.kind));
+      return stamp({ ...state, healthRanges }, nowIso);
+    }
+    case "add-health-ranges": {
+      if (action.ranges.length === 0) return state;
+      const accepted: HealthRange[] = [];
+      const taken = [...state.healthRanges];
+      for (const range of action.ranges) {
+        if (taken.some((item) => item.id === range.id)) continue;
+        if (validateHealthRange(range, taken, recoveryDatesOf(state.sessions)).length > 0) continue;
+        if (state.healthRanges.length + accepted.length >= MAX_HEALTH_RANGES) break;
+        accepted.push(range);
+        taken.push(range);
+      }
+      if (accepted.length === 0) return state;
+      const healthRanges = [...state.healthRanges, ...accepted]
+        .sort((a, b) => a.start.localeCompare(b.start) || a.kind.localeCompare(b.kind));
+      return stamp({ ...state, healthRanges }, nowIso);
+    }
+    case "delete-health-range":
+      return stamp({ ...state, healthRanges: state.healthRanges.filter((item) => item.id !== action.id) }, nowIso);
     case "save-template": {
       if (validateDraft(templateToDraft(action.template), state.customExercises).length > 0) return state;
       const exists = state.templates.some((template) => template.id === action.template.id);
@@ -266,7 +297,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
       const current = state.sessions.find((session) => session.id === action.session.id);
       if (!current) return state;
       const next: CompletedSession = { ...action.session, id: current.id, isSample: current.isSample };
-      if (validateCompletedEdit(next, action.today).length > 0) return state;
+      if (validateCompletedEdit(next, action.today, state.healthRanges).length > 0) return state;
       return stamp({
         ...state,
         sessions: state.sessions.map((session) => (session.id === current.id ? next : session)),
@@ -277,7 +308,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
     case "add-completed": {
       if (action.session.isSample) return state;
       if (state.sessions.some((session) => session.id === action.session.id)) return state;
-      if (validateCompletedEdit(action.session, action.today).length > 0) return state;
+      if (validateCompletedEdit(action.session, action.today, state.healthRanges).length > 0) return state;
       return stamp({ ...state, sessions: [...state.sessions, action.session] }, nowIso);
     }
     case "load-sample":
@@ -294,6 +325,11 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
       const templates = [...state.templates, ...action.backup.templates.filter((template) => !templateIds.has(template.id))];
       const checkinDates = new Set(state.checkins.map((item) => item.date));
       const checkins = [...state.checkins, ...action.backup.checkins.filter((item) => !checkinDates.has(item.date))];
+      const healthRangeIds = new Set(state.healthRanges.map((item) => item.id));
+      const healthRanges = [
+        ...state.healthRanges,
+        ...(action.backup.healthRanges ?? []).filter((item) => !healthRangeIds.has(item.id)),
+      ].slice(0, MAX_HEALTH_RANGES);
       const customIds = new Set(state.customExercises.map((item) => item.id));
       const customExercises = [
         ...state.customExercises,
@@ -311,7 +347,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
         state.active || !importedActive || sessions.some((session) => session.id === importedActive.id)
           ? state.active
           : importedActive;
-      return stamp({ ...state, sessions, templates, checkins, customExercises, bodyMetrics, active }, nowIso);
+      return stamp({ ...state, sessions, templates, checkins, healthRanges, customExercises, bodyMetrics, active }, nowIso);
     }
     case "import-replace": {
       const replaced = backupToState(action.backup);

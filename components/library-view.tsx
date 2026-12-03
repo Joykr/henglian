@@ -1,7 +1,7 @@
 "use client";
 
+import { AssistantMascot } from "@/components/assistant-mascot";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { BODY_PARTS, BODY_PART_LABEL, bodyPartsOf, type BodyPart } from "@/lib/body-part";
 import { EQUIPMENT_LABEL } from "@/lib/copy";
 import { isCustomExerciseId } from "@/lib/custom-exercises";
@@ -15,8 +15,6 @@ import { getCoaching } from "@/lib/coaching";
 import { CustomExerciseFormDialog } from "@/components/custom-exercise-form";
 import { ExerciseInfo } from "@/components/exercise-info";
 import { useStore } from "@/components/store";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const LEVEL_SHORT: Record<Experience, string> = {
   new: "入门",
@@ -25,7 +23,6 @@ const LEVEL_SHORT: Record<Experience, string> = {
 };
 
 export function LibraryView() {
-  const router = useRouter();
   const { state, dispatch } = useStore();
   const customExercises = useMemo(() => state.customExercises ?? [], [state.customExercises]);
   const mode = resolveMode(state.settings, new Date()).mode;
@@ -33,8 +30,6 @@ export function LibraryView() {
   const [equipment, setEquipment] = useState<Equipment | "all">(mode === "travel" ? "bodyweight" : "all");
   const [query, setQuery] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [adding, setAdding] = useState<Exercise | null>(null);
-  const [templateId, setTemplateId] = useState(state.templates[0]?.id ?? "");
   const [editorOpen, setEditorOpen] = useState(false);
   const [editing, setEditing] = useState<Exercise | null>(null);
   const [deleteError, setDeleteError] = useState("");
@@ -110,9 +105,12 @@ export function LibraryView() {
     <div className="mx-auto flex max-w-3xl flex-col gap-5 pb-8">
       <header className="lib-hero soft-card rounded-3xl px-5 py-5 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="font-heading text-[1.85rem] font-semibold leading-none tracking-[-0.02em] sm:text-[2.1rem]">动作库</h1>
-            <p className="mt-2 text-[12px] text-muted-foreground">按部位浏览 · 也可自己录入</p>
+          <div className="flex items-center gap-3">
+            <AssistantMascot mood="talking" size={60} />
+            <div>
+              <h1 className="font-heading text-[1.85rem] font-semibold leading-none tracking-[-0.02em] sm:text-[2.1rem]">动作库</h1>
+              <p className="mt-2 text-[12px] text-muted-foreground">按部位浏览 · 也可自己录入</p>
+            </div>
           </div>
           <div className="flex items-end gap-3">
             <p className="text-right">
@@ -191,6 +189,7 @@ export function LibraryView() {
 
       {results.length === 0 ? (
         <div className="soft-card rounded-3xl px-5 py-12 text-center">
+          <AssistantMascot mood="thinking" size={64} className="mx-auto mb-2" />
           <p className="text-sm text-muted-foreground">没有匹配的动作</p>
           <div className="mt-3 flex flex-wrap justify-center gap-3">
             <button type="button" className="text-sm text-primary hover:underline" onClick={clearFilters}>
@@ -217,6 +216,7 @@ export function LibraryView() {
               </div>
               {customResults.length === 0 ? (
                 <div className="soft-card rounded-2xl px-4 py-6 text-center">
+                  <AssistantMascot mood="cheer" size={52} className="mx-auto mb-1" />
                   <p className="text-sm text-muted-foreground">还没有自己的动作</p>
                   <button type="button" className="mt-2 text-sm text-primary hover:underline" onClick={openCreate}>
                     录入第一个
@@ -231,10 +231,6 @@ export function LibraryView() {
                       custom
                       open={openId === exercise.id}
                       onToggle={() => setOpenId(openId === exercise.id ? null : exercise.id)}
-                      onAdd={() => {
-                        setAdding(exercise);
-                        setTemplateId(state.templates[0]?.id ?? "");
-                      }}
                       onEdit={() => openEdit(exercise)}
                       onDelete={() => removeCustom(exercise)}
                     />
@@ -262,10 +258,6 @@ export function LibraryView() {
                       exercise={exercise}
                       open={openId === exercise.id}
                       onToggle={() => setOpenId(openId === exercise.id ? null : exercise.id)}
-                      onAdd={() => {
-                        setAdding(exercise);
-                        setTemplateId(state.templates[0]?.id ?? "");
-                      }}
                     />
                   ))}
                 </ul>
@@ -280,10 +272,6 @@ export function LibraryView() {
                     exercise={exercise}
                     open={openId === exercise.id}
                     onToggle={() => setOpenId(openId === exercise.id ? null : exercise.id)}
-                    onAdd={() => {
-                      setAdding(exercise);
-                      setTemplateId(state.templates[0]?.id ?? "");
-                    }}
                   />
                 ))}
               </ul>
@@ -299,39 +287,6 @@ export function LibraryView() {
         onClose={() => setEditorOpen(false)}
         onSave={(input) => dispatch({ type: "save-custom-exercise", input })}
       />
-
-      <Dialog open={Boolean(adding)} onOpenChange={(open) => { if (!open) setAdding(null); }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>把{adding?.name}加入模板</DialogTitle>
-            <DialogDescription>选已有模板，或新建一个只含这个动作的模板。</DialogDescription>
-          </DialogHeader>
-          {state.templates.length === 0 ? <p className="text-sm text-muted-foreground">还没有自定义模板。</p> : (
-            <label className="block text-sm">
-              选择模板
-              <select className="mt-1 h-10 w-full rounded-lg border bg-background px-2" value={templateId} onChange={(event) => setTemplateId(event.target.value)}>
-                {state.templates.map((template) => <option key={template.id} value={template.id}>{template.name}</option>)}
-              </select>
-            </label>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="outline" onClick={() => adding && router.push(`/plans?exercise=${adding.id}`)}><AddIcon />新建模板</Button>
-            <Button
-              type="button"
-              disabled={!templateId || !adding}
-              onClick={() => {
-                if (!adding || !templateId) return;
-                const template = state.templates.find((item) => item.id === templateId);
-                if (!template) return;
-                if (template.exercises.some((item) => item.exerciseId === adding.id)) return;
-                router.push(`/plans?edit=${template.id}&add=${adding.id}`);
-              }}
-            >
-              <AddIcon />加入所选
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -341,7 +296,6 @@ function ExerciseCard({
   open,
   custom = false,
   onToggle,
-  onAdd,
   onEdit,
   onDelete,
 }: {
@@ -349,7 +303,6 @@ function ExerciseCard({
   open: boolean;
   custom?: boolean;
   onToggle: () => void;
-  onAdd: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
 }) {
@@ -431,10 +384,6 @@ function ExerciseCard({
               <InfoIcon className="size-4" />
             </button>
           </div>
-          <button type="button" className="lib-add-btn" onClick={onAdd}>
-            <AddIcon className="size-3.5" />
-            <span className="hidden sm:inline">加入</span>
-          </button>
         </div>
       </div>
 

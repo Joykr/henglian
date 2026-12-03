@@ -62,7 +62,7 @@ export function CustomExerciseFormDialog({
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{exercise ? "编辑自定义动作" : "录入动作"}</DialogTitle>
-          <DialogDescription>只保存在你的账号里，可加入模板和今日训练。</DialogDescription>
+          <DialogDescription>只保存在你的账号里，可加入今日训练。</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3.5">

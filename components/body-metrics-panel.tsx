@@ -25,7 +25,6 @@ export function BodyMetricsPanel() {
   const latest = latestBodyMetric(metrics);
   const heightCm = latest?.heightCm || state.settings.heightCm || undefined;
   const weightKg = latest?.weightKg;
-  const muscleKg = latest?.muscleKg;
   const bodyFatPct = latest?.bodyFatPct;
   const bmi = calcBmi(weightKg, heightCm);
   const bmr = calcBmr(weightKg, bodyFatPct);
@@ -72,30 +71,24 @@ export function BodyMetricsPanel() {
         </div>
       </div>
 
-      <div className="mine-stats mt-4">
+      <div className="mine-stats mt-4" data-cols="3">
         <MetricStat label="体重" value={formatMetric(weightKg, "kg")} />
         <MetricStat label="体脂" value={formatMetric(bodyFatPct, "%")} />
-        <MetricStat label="肌肉" value={formatMetric(muscleKg, "kg")} />
         <MetricStat label="身高" value={formatMetric(heightCm, "cm")} />
       </div>
-      {bmr != null || (weightKg != null && bodyFatPct == null) || bmi != null ? (
-        <div className="mt-3 space-y-1 text-[12px] text-muted-foreground">
+      {bmr != null || bmi != null ? (
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-5 gap-y-1 border-t border-foreground/[0.06] pt-2.5 text-[12px]" aria-label="派生指标">
           {bmr != null ? (
-            <p>
-              基础热量{" "}
-              <span className="font-digit font-semibold tabular-nums text-foreground/80">{formatKcal(bmr)}</span>
-              {" "}kcal/天
-              <span className="mx-1.5 text-foreground/20">·</span>
-              按体重与体脂估算
+            <p className="flex items-baseline gap-1.5">
+              <span className="text-muted-foreground">基础热量</span>
+              <span className="font-digit font-semibold tabular-nums text-foreground/85">{formatKcal(bmr)}</span>
+              <span className="text-[10px] text-muted-foreground">kcal/天</span>
             </p>
-          ) : weightKg != null ? (
-            <p>填写体脂率后可估算基础热量</p>
           ) : null}
           {bmi != null ? (
-            <p>
-              BMI <span className="font-digit font-semibold tabular-nums text-foreground/80">{bmi}</span>
-              <span className="mx-1.5 text-foreground/20">·</span>
-              仅供参考，不是医学诊断
+            <p className="flex items-baseline gap-1.5">
+              <span className="text-muted-foreground">BMI</span>
+              <span className="font-digit font-semibold tabular-nums text-foreground/85">{bmi}</span>
             </p>
           ) : null}
         </div>

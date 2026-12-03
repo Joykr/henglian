@@ -68,6 +68,17 @@ export interface SleepCheckIn {
   createdAt: string;
 }
 
+/** 身体状态区间：姨妈期 / 长痘修养。闭区间，起止日都算在内。 */
+export type HealthRangeKind = "period" | "acne";
+export interface HealthRange {
+  id: string;
+  kind: HealthRangeKind;
+  start: string;
+  end: string;
+  note: string;
+  createdAt: string;
+}
+
 export interface Exercise {
   id: string;
   name: string;
@@ -194,6 +205,7 @@ export interface AppState {
   templates: Template[];
   sessions: CompletedSession[];
   checkins: SleepCheckIn[];
+  healthRanges: HealthRange[];
   customExercises: Exercise[];
   bodyMetrics: BodyMetric[];
   active: ActiveSession | null;
@@ -208,6 +220,7 @@ export interface BackupFile {
   templates: Template[];
   sessions: CompletedSession[];
   checkins: SleepCheckIn[];
+  healthRanges?: HealthRange[];
   customExercises: Exercise[];
   bodyMetrics: BodyMetric[];
   active: ActiveSession | null;

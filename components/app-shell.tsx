@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { ChevronRightIcon, HelpIcon, NavCalendarIcon, NavDataIcon, NavLibraryIcon, NavPlansIcon, NavTodayIcon, PlayIcon } from "@/components/pictograms";
+import { ChevronRightIcon, HelpIcon, NavAssistantIcon, NavCalendarIcon, NavDataIcon, NavLibraryIcon, NavTodayIcon, PlayIcon } from "@/components/pictograms";
+import { AssistantFloat } from "@/components/assistant-float";
 import { ModePanel } from "@/components/mode-panel";
 import { SleepCheckinCard } from "@/components/sleep-checkin-card";
 import { STORAGE_NOTICE } from "@/lib/copy";
@@ -13,9 +14,9 @@ import { HelpDialog } from "@/components/help-dialog";
 import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
 
-const NAV = [
+const NAV: { href: string; label: string; mobileLabel?: string; icon: typeof NavTodayIcon }[] = [
   { href: "/", label: "今日", icon: NavTodayIcon },
-  { href: "/plans", label: "计划", icon: NavPlansIcon },
+  { href: "/assistant", label: "衡练助手", mobileLabel: "助手", icon: NavAssistantIcon },
   { href: "/library", label: "动作", icon: NavLibraryIcon },
   { href: "/calendar", label: "月历", icon: NavCalendarIcon },
   { href: "/data", label: "我的", icon: NavDataIcon },
@@ -130,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </span>
                 </>
               )}
-              <span className={current ? "font-medium" : ""}>{item.label}</span>
+              <span className={current ? "font-medium" : ""}>{item.mobileLabel ?? item.label}</span>
               {current ? <span aria-hidden="true" className="absolute bottom-0 size-1 rounded-full bg-[oklch(0.86_0.17_145)]" /> : null}
             </Link>
           );
@@ -138,6 +139,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
       <p className="sr-only">{STORAGE_NOTICE}</p>
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+      <AssistantFloat />
     </div>
   );
 }

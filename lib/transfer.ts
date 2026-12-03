@@ -1,9 +1,10 @@
-import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type BodyMetric, type CompletedSession, type DayType, type Exercise, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type Mode, type MusclePart, type SessionPhoto, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
+import { APP_KIND, APP_VERSION, type ActiveSession, type AppState, type BackupFile, type BodyMetric, type CompletedSession, type DayType, type Exercise, type ExercisePreference, type ExercisePreferenceMap, type ExerciseRecord, type HealthRange, type Mode, type MusclePart, type SessionPhoto, type Settings, type SleepCheckIn, type Template, type WeekFocusChoice, type WeekFocusMap } from "@/lib/types";
 import { isValidHeightCm, MAX_BODY_METRICS } from "@/lib/body-metrics";
 import { DEFAULT_SLEEP_TARGET, parseClock } from "@/lib/checkins";
 import { isCustomExerciseId, MAX_CUSTOM_EXERCISES } from "@/lib/custom-exercises";
 import { getExercise } from "@/lib/exercises";
 import { isValidDateString } from "@/lib/dates";
+import { MAX_HEALTH_RANGES, validateHealthRange } from "@/lib/health-ranges";
 
 const MODES = new Set<Mode>(["travel", "home"]);
 const GOALS = new Set(["muscle", "shape", "cut"]);
@@ -28,6 +29,7 @@ export function stateToBackup(state: AppState, exportedAt: string): BackupFile {
     templates: state.templates,
     sessions: state.sessions,
     checkins: state.checkins,
+    healthRanges: state.healthRanges ?? [],
     customExercises: state.customExercises ?? [],
     bodyMetrics: state.bodyMetrics ?? [],
     active: state.active,
@@ -46,6 +48,7 @@ export function backupToState(backup: BackupFile): AppState {
     templates: backup.templates,
     sessions: backup.sessions,
     checkins: backup.checkins ?? [],
+    healthRanges: backup.healthRanges ?? [],
     customExercises: backup.customExercises ?? [],
     bodyMetrics: backup.bodyMetrics ?? [],
     active,
@@ -72,9 +75,10 @@ export function parseBackup(raw: string): ParseResult {
   const templates = readTemplates(data.templates, errors, customExercises ?? []);
   const sessions = readSessions(data.sessions, errors);
   const checkins = readCheckins(data.checkins, errors);
+  const healthRanges = readHealthRanges(data.healthRanges, errors);
   const bodyMetrics = readBodyMetrics(data.bodyMetrics, errors);
   const active = readActive(data.active, errors);
-  if (errors.length > 0 || !settings || !templates || !sessions || !checkins || !customExercises || !bodyMetrics || active === undefined) {
+  if (errors.length > 0 || !settings || !templates || !sessions || !checkins || !healthRanges || !customExercises || !bodyMetrics || active === undefined) {
     return fail(errors.length > 0 ? errors : ["备份内容不完整。"]);
   }
   const sessionIds = new Set(sessions.map((session) => session.id));
@@ -83,6 +87,8 @@ export function parseBackup(raw: string): ParseResult {
   if (templateIds.size !== templates.length) errors.push("模板里有重复编号。");
   const checkinDates = new Set(checkins.map((item) => item.date));
   if (checkinDates.size !== checkins.length) errors.push("早睡打卡里有重复日期。");
+  const healthRangeIds = new Set(healthRanges.map((item) => item.id));
+  if (healthRangeIds.size !== healthRanges.length) errors.push("身体记录里有重复编号。");
   const customIds = new Set(customExercises.map((item) => item.id));
   if (customIds.size !== customExercises.length) errors.push("自定义动作里有重复编号。");
   const metricDates = new Set(bodyMetrics.map((item) => item.date));
@@ -99,6 +105,7 @@ export function parseBackup(raw: string): ParseResult {
       templates,
       sessions,
       checkins,
+      healthRanges,
       customExercises,
       bodyMetrics,
       active,
@@ -381,6 +388,41 @@ function readWeekFocusMap(value: unknown, errors: string[]): WeekFocusMap | null
     if (Object.keys(choiceMap).length > 0) result[weekKey] = choiceMap;
   }
   return result;
+}
+
+/** 旧备份没有 healthRanges 字段时当作空列表；同类重叠、跨月超长都按无效处理。 */
+function readHealthRanges(value: unknown, errors: string[]): HealthRange[] | null {
+  if (value == null) return [];
+  if (!Array.isArray(value)) {
+    errors.push("身体记录区间必须是列表。");
+    return null;
+  }
+  if (value.length > MAX_HEALTH_RANGES) {
+    errors.push(`身体记录区间超过 ${MAX_HEALTH_RANGES} 条。`);
+    return null;
+  }
+  const ranges: HealthRange[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || hasBadKey(item)) {
+      errors.push("有一条身体记录区间格式不正确。");
+      return null;
+    }
+    const range = item as unknown as HealthRange;
+    const problems = validateHealthRange(range, ranges);
+    if (problems.length > 0 || !isDateKey(range.start) || !isDateKey(range.end)) {
+      errors.push(`身体记录区间无效：${problems[0] ?? "日期格式不正确"}`);
+      return null;
+    }
+    ranges.push({
+      id: range.id,
+      kind: range.kind,
+      start: range.start,
+      end: range.end,
+      note: range.note,
+      createdAt: range.createdAt,
+    });
+  }
+  return ranges;
 }
 
 /** 旧备份没有 checkins 字段时，当作空列表，保持兼容。 */

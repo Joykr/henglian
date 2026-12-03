@@ -27,16 +27,16 @@ try {
   const focus = await page.locator("[data-testid^=focus-]").evaluateAll((nodes) => nodes.map((node) => ({
     visible: node.innerText.replace(/\s+/g, ""),
     label: node.getAttribute("aria-label") ?? "",
-    svg: node.querySelector("svg")?.innerHTML ?? "",
+    icon: node.querySelector("img")?.getAttribute("src") ?? "",
   })));
-  record("八个部位是不同示意图且没有可见类别字", focus.length === 8 && focus.every((item) => item.visible === "" && item.svg.length > 0) && new Set(focus.map((item) => item.label)).size === 8 && new Set(focus.map((item) => item.svg)).size === 8, focus.map((item) => `${item.label}:${item.visible || "无可见字"}`).join(" "));
+  record("八个部位是不同示意图且没有可见类别字", focus.length === 8 && focus.every((item) => item.visible === "" && item.icon.length > 0) && new Set(focus.map((item) => item.label)).size === 8 && new Set(focus.map((item) => item.icon)).size === 8, focus.map((item) => `${item.label}:${item.visible || "无可见字"}`).join(" "));
   const days = await page.locator("section[aria-label='本周建议'] button").evaluateAll((nodes) => nodes.map((node) => ({
     visible: node.innerText.replace(/\s+/g, " ").trim(),
     label: node.getAttribute("aria-label") ?? "",
-    svg: node.querySelectorAll("svg").length,
+    icon: node.querySelectorAll("img").length,
   })));
   const categoryWord = /推|拉|腿与核心|恢复/;
-  record("周卡保留周几，类别改成不同的图", days.length === 7 && days.every((day) => day.svg >= 1 && /周/.test(day.visible) && !categoryWord.test(day.visible) && categoryWord.test(day.label)), days.map((day) => day.visible).join(" | "));
+  record("周卡保留周几，类别改成不同的图", days.length === 7 && days.every((day) => day.icon >= 1 && /周/.test(day.visible) && !categoryWord.test(day.visible) && categoryWord.test(day.label)), days.map((day) => day.visible).join(" | "));
   await page.screenshot({ path: path.join(outDir, "muscle-today.png") });
 
   await page.goto(`${base}/library`, { waitUntil: "networkidle" });

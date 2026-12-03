@@ -14,17 +14,39 @@ const DESIGN_ICON_SRC: Record<string, string> = {
   conditioning: "/design-icons/conditioning.png",
   sport: "/design-icons/sport.png",
   rest: "/design-icons/rest.png",
+  future: "/design-icons/future.png",
   home: "/design-icons/home.png",
   travel: "/design-icons/travel.png",
 };
 
-/** 用户设计的双色线条图标。选中态按钮为深底，用滤镜把图标反白保持一致；深色模式下提亮线条保证可读。 */
-export function DesignIcon({ name, selected = false, className = "size-8" }: { name: string; selected?: boolean; className?: string }) {
+/** 设计稿小人图标统一出口：未选中保留原色，选中保留配色并加轻投影，弱化态降饱和。 */
+function PngIcon({
+  name,
+  className = "size-8",
+  selected = false,
+  muted = false,
+}: {
+  name: string;
+  className?: string;
+  selected?: boolean;
+  muted?: boolean;
+}) {
   const src = DESIGN_ICON_SRC[name] ?? DESIGN_ICON_SRC.sport;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" aria-hidden="true" data-selected={selected} className={`design-icon object-contain ${selected ? "brightness-0 invert" : ""} ${className}`} />
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      data-selected={selected}
+      className={`design-icon shrink-0 object-contain ${muted ? "opacity-55 grayscale" : ""} ${selected ? "drop-shadow-[0_2px_3px_rgba(0,0,0,0.28)]" : ""} ${className}`}
+    />
   );
+}
+
+/** 用户设计的小人图标。选中态不再反白，深色模式下按主题调整可读性。 */
+export function DesignIcon({ name, selected = false, className = "size-8" }: { name: string; selected?: boolean; className?: string }) {
+  return <PngIcon name={name} selected={selected} className={className} />;
 }
 
 /** 部位入口。空心轮廓线，线宽和圆端统一，不铺肤色，也不是医学图谱。 */
@@ -257,10 +279,46 @@ export function RestIcon({ className = "size-5" }: { className?: string }) {
   );
 }
 
-export function ModeIcon({ mode, className = "size-4" }: { mode: Mode; className?: string }) {
+export function ModeIcon({
+  mode,
+  colored = true,
+  className = "h-5 w-7",
+}: {
+  mode: Mode;
+  colored?: boolean;
+  className?: string;
+}) {
+  return <PngIcon name={mode} muted={!colored} className={className} />;
+}
+
+export function ActivityIcon({
+  kind,
+  colored = true,
+  className = "size-8",
+}: {
+  kind: "sport" | "rest";
+  colored?: boolean;
+  className?: string;
+}) {
+  return <PngIcon name={kind} muted={!colored} className={className} />;
+}
+
+export function WorkoutRestMascot({
+  kind,
+  colored = true,
+  className = "size-8",
+}: {
+  kind: "sport" | "rest";
+  colored?: boolean;
+  className?: string;
+}) {
+  return <PngIcon name={kind} muted={!colored} className={className} />;
+}
+
+export function EquipmentIcon({ equipment, className = "size-4" }: { equipment: "bodyweight" | "dumbbell"; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-      {mode === "home" ? (
+      {equipment === "dumbbell" ? (
         <>
           <path d="M4 9.2h4.2v5.6H4ZM15.8 9.2H20v5.6h-4.2Z" />
           <path d="M8.2 11.4h7.6" />
@@ -273,10 +331,6 @@ export function ModeIcon({ mode, className = "size-4" }: { mode: Mode; className
       )}
     </svg>
   );
-}
-
-export function EquipmentIcon({ equipment, className = "size-4" }: { equipment: "bodyweight" | "dumbbell"; className?: string }) {
-  return equipment === "dumbbell" ? <ModeIcon mode="home" className={className} /> : <ModeIcon mode="travel" className={className} />;
 }
 
 export function ExerciseThumb({ id, name, size = 56 }: { id: string; name: string; size?: number }) {

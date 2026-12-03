@@ -71,6 +71,17 @@
   --ring: oklch(0.5 0.07 163);
   --app-heading: "Iowan Old Style", Palatino, "Palatino Linotype", "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
   --font-digit: "SF Mono", "IBM Plex Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
+  /* 身体状态色带：马卡龙莓果粉 / 杏桃橘，和训练绿阶分层不抢色 */
+  --range-period: oklch(0.86 0.075 350);
+  --range-acne: oklch(0.88 0.085 70);
+  /* 月历三段式格子：浅→中鼠尾草绿时长阶，恢复暖米白，未记暖灰 */
+  --cal-heat-1: #c4d7c3;
+  --cal-heat-2: #a6c3a7;
+  --cal-heat-3: #aac7ab;
+  --cal-heat-4: #91b58e;
+  --cal-cream: #f9faf2;
+  --cal-unlogged: #e1e2d4;
+  --cal-sage-line: color-mix(in oklch, var(--primary) 30%, transparent);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -106,6 +117,16 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
+  --range-period: oklch(0.72 0.09 350);
+  --range-acne: oklch(0.75 0.09 70);
+  /* 深色主题：绿阶压到暗底上的柔和灰绿，文字和线条仍用主题前景 */
+  --cal-heat-1: color-mix(in oklch, var(--card) 88%, oklch(0.56 0.05 150));
+  --cal-heat-2: color-mix(in oklch, var(--card) 76%, oklch(0.56 0.05 150));
+  --cal-heat-3: color-mix(in oklch, var(--card) 66%, oklch(0.56 0.05 150));
+  --cal-heat-4: color-mix(in oklch, var(--card) 54%, oklch(0.56 0.05 150));
+  --cal-cream: color-mix(in oklch, var(--card) 94%, oklch(0.8 0.04 100));
+  --cal-unlogged: color-mix(in oklch, var(--card) 82%, var(--foreground) 12%);
+  --cal-sage-line: color-mix(in oklch, var(--foreground) 22%, transparent);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -172,10 +193,10 @@
 }
 
 /* 月历绿阶色样（图例用） */
-.heat-1 { background: color-mix(in oklch, var(--primary) 22%, var(--card)); }
-.heat-2 { background: color-mix(in oklch, var(--primary) 40%, var(--card)); }
-.heat-3 { background: color-mix(in oklch, var(--primary) 58%, var(--card)); }
-.heat-4 { background: color-mix(in oklch, var(--primary) 78%, var(--card)); }
+.heat-1 { background: var(--cal-heat-1); }
+.heat-2 { background: var(--cal-heat-2); }
+.heat-3 { background: var(--cal-heat-3); }
+.heat-4 { background: var(--cal-heat-4); }
 /* 今日页本周条：与月历绿阶对齐的浅色热力底 */
 .week-heat-1 { background: color-mix(in oklch, var(--primary) 12%, var(--card)); }
 .week-heat-2 { background: color-mix(in oklch, var(--primary) 20%, var(--card)); }
@@ -510,34 +531,131 @@
     inset 0 0 0 1px color-mix(in oklch, var(--primary) 18%, transparent),
     0 10px 22px -12px color-mix(in oklch, var(--primary) 28%, transparent);
 }
-/* 有训练时绿阶叠在 phase 底色之上 */
-.cal-glass[data-heat="1"]::before { background: color-mix(in oklch, var(--primary) 16%, transparent); }
-.cal-glass[data-heat="2"]::before { background: color-mix(in oklch, var(--primary) 28%, transparent); }
-.cal-glass[data-heat="3"]::before { background: color-mix(in oklch, var(--primary) 42%, transparent); }
-.cal-glass[data-heat="4"]::before { background: color-mix(in oklch, var(--primary) 58%, transparent); }
-/* 恢复日：纯白底，和运动绿热力区分 */
+/* 有训练时：清透浅→中鼠尾草绿时长阶，直接铺满格子底层 */
+.cal-glass[data-heat="1"]::before { background: var(--cal-heat-1); }
+.cal-glass[data-heat="2"]::before { background: var(--cal-heat-2); }
+.cal-glass[data-heat="3"]::before { background: var(--cal-heat-3); }
+.cal-glass[data-heat="4"]::before { background: var(--cal-heat-4); }
+
+/* 恢复日：暖米白底 + 极浅鼠尾草绿细描边 */
 .cal-glass[data-kind="recovery"] {
-  background: var(--card);
+  background: var(--cal-cream);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 6%, transparent);
+    inset 0 0 0 1px var(--cal-sage-line),
+    0 4px 14px -12px color-mix(in oklch, var(--primary) 22%, transparent);
 }
-.cal-glass[data-kind="recovery"]::after {
-  background: transparent;
-}
-.cal-glass[data-kind="recovery"]::before {
-  background: transparent;
-}
+.cal-glass[data-kind="recovery"]::after,
+.cal-glass[data-kind="recovery"]::before { background: transparent; }
 .cal-glass[data-kind="recovery"]:hover {
   transform: none;
   box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent);
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 44%, transparent),
+    0 6px 16px -12px color-mix(in oklch, var(--primary) 26%, transparent);
 }
+
+/* 未记日：更低对比的浅暖灰，和「恢复」一眼分开 */
+.cal-glass[data-kind="unlogged"] {
+  background: var(--cal-unlogged);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 4%, transparent);
+}
+.cal-glass[data-kind="unlogged"]::after,
+.cal-glass[data-kind="unlogged"]::before { background: transparent; }
+.cal-glass[data-kind="unlogged"]:hover {
+  transform: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 9%, transparent);
+}
+.cal-glass[data-kind="unlogged"] .cal-daynum {
+  color: color-mix(in oklch, var(--foreground) 58%, transparent);
+  font-weight: 600;
+}
+
+/* 三段式固定底槽：文字与彩色底边之间保留安全间距，避免压边 */
+.cal-cell-body {
+  overflow: visible;
+  padding-bottom: 10px;
+}
+@media (min-width: 640px) {
+  .cal-cell-body { padding-bottom: 12px; }
+}
+.cal-cell-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  color: color-mix(in oklch, var(--foreground) 78%, transparent);
+}
+.cal-cell-label.is-unlogged {
+  color: color-mix(in oklch, var(--foreground) 52%, transparent);
+  font-weight: 500;
+}
+.cal-cell-extra {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  color: color-mix(in oklch, var(--foreground) 50%, transparent);
+}
+@media (min-width: 640px) {
+  .cal-cell-label { font-size: 11px; }
+}
+
 .recovery-swatch {
-  background: var(--card);
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 12%, transparent);
+  background: var(--cal-cream);
+  box-shadow: inset 0 0 0 1px var(--cal-sage-line);
 }
+.unlogged-swatch {
+  background: var(--cal-unlogged);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+
+/* 跨天身体状态：不再画悬浮胶囊，直接给日历格子的底边框改色 */
+.cal-glass { border-bottom: 3px solid transparent; }
+.cal-glass[data-period="true"] { border-bottom-color: var(--range-period); }
+.cal-glass[data-acne="true"] { border-bottom-color: var(--range-acne); }
+/* 同日同时有两类记录：底边框走姨妈色，内侧再压一条长痘色 */
+.cal-glass[data-period="true"][data-acne="true"] { border-bottom-color: var(--range-period); }
+.cal-glass[data-period="true"][data-acne="true"]::before {
+  box-shadow: inset 0 -3px 0 0 var(--range-acne);
+}
+.cal-health-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+}
+.cal-health-dot.is-period { background: var(--range-period); }
+.cal-health-dot.is-acne { background: var(--range-acne); }
+.cal-health-btn { display: inline-flex; align-items: center; gap: 0.4rem; }
+.cal-legend-rail {
+  display: inline-block;
+  width: 14px;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--rail-color) 88%, white);
+}
+.cal-legend-rail.is-period { --rail-color: var(--range-period); }
+.cal-legend-rail.is-acne { --rail-color: var(--range-acne); }
+.cal-health-card {
+  background: color-mix(in oklch, var(--card) 80%, var(--range-period) 20%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--range-period) 28%, transparent);
+}
+.cal-health-card.is-acne {
+  background: color-mix(in oklch, var(--card) 80%, var(--range-acne) 20%);
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--range-acne) 28%, transparent);
+}
+.cal-health-list-row {
+  background: color-mix(in oklch, var(--secondary) 70%, transparent);
+}
+
 .cal-glass[data-selected="true"] {
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, white 55%, transparent),
@@ -576,7 +694,7 @@
   box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 7%, transparent), 0 3px 14px -6px color-mix(in oklch, var(--foreground) 24%, transparent);
 }
 
-/* 居家 / 出差分段开关：凹槽 + 滑动选中块 */
+/* 居家 / 出差分段开关：凹槽 + 白色浮起滑块（选中态彩色小衡图标，未选态线稿图标） */
 .mode-switch {
   position: relative;
   display: inline-grid;
@@ -584,10 +702,13 @@
   gap: 0.15rem;
   padding: 0.22rem;
   border-radius: 9999px;
-  background: color-mix(in oklch, var(--secondary) 70%, var(--muted));
+  background: color-mix(in oklch, var(--primary) 8%, var(--secondary));
   box-shadow:
-    inset 0 1px 3px color-mix(in oklch, var(--foreground) 8%, transparent),
-    inset 0 -1px 0 color-mix(in oklch, var(--card) 55%, transparent);
+    inset 0 1px 3px color-mix(in oklch, var(--foreground) 9%, transparent),
+    inset 0 -1px 0 color-mix(in oklch, var(--card) 60%, transparent);
+}
+.dark .mode-switch {
+  background: oklch(0.24 0.01 160);
 }
 .mode-switch-thumb {
   position: absolute;
@@ -596,13 +717,19 @@
   left: 0.22rem;
   width: calc(50% - 0.3rem);
   border-radius: 9999px;
-  background: var(--primary);
+  background: var(--card);
   box-shadow:
-    0 4px 12px -5px color-mix(in oklch, var(--primary) 75%, transparent),
-    0 1px 2px color-mix(in oklch, var(--foreground) 18%, transparent),
-    inset 0 1px 0 color-mix(in oklch, var(--primary-foreground) 18%, transparent);
+    0 4px 12px -5px color-mix(in oklch, var(--foreground) 26%, transparent),
+    0 1px 2px color-mix(in oklch, var(--foreground) 12%, transparent),
+    inset 0 1px 0 color-mix(in oklch, white 85%, transparent);
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
+}
+.dark .mode-switch-thumb {
+  background: oklch(0.93 0.012 145);
+  box-shadow:
+    0 4px 14px -5px oklch(0 0 0 / 50%),
+    inset 0 1px 0 oklch(1 0 0 / 50%);
 }
 .mode-switch[data-mode="travel"] .mode-switch-thumb {
   transform: translateX(calc(100% + 0.15rem));
@@ -611,22 +738,33 @@
   position: relative;
   z-index: 1;
   display: inline-flex;
-  height: 2.15rem;
+  height: 2.2rem;
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
   border-radius: 9999px;
-  padding: 0 0.85rem;
+  padding: 0 0.72rem;
   font-size: 0.8125rem;
   font-weight: 550;
-  color: var(--muted-foreground);
+  color: color-mix(in oklch, var(--muted-foreground) 85%, transparent);
   transition: color 220ms ease;
 }
 .mode-switch-option[data-active="true"] {
-  color: var(--primary-foreground);
+  font-weight: 600;
+  color: var(--color-home);
+}
+.mode-switch-option[data-item="travel"][data-active="true"] {
+  color: var(--color-travel);
+}
+.dark .mode-switch-option[data-active="true"] {
+  color: oklch(0.26 0.05 163);
+}
+.dark .mode-switch-option[data-item="travel"][data-active="true"] {
+  color: oklch(0.26 0.06 235);
 }
 @media (min-width: 640px) {
   .mode-switch-option {
+    padding: 0 0.88rem;
     font-size: 0.875rem;
   }
 }
@@ -666,6 +804,146 @@
   background: oklch(0.86 0.17 145);
   transform: translateX(-50%);
   box-shadow: 0 0 6px oklch(0.86 0.17 145 / 0.8);
+}
+
+/* 本周 7 天条：轻盈通透，选中时柔光描边 + 底部细指示条，避免深色实块与彩色小衡徽章冲突 */
+.week-day {
+  position: relative;
+  color: var(--muted-foreground);
+  background: transparent;
+  transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease, color 200ms ease;
+}
+.week-day:hover {
+  background: color-mix(in oklch, var(--primary) 6%, transparent);
+}
+.week-day[data-status="trained"] {
+  color: var(--foreground);
+  background: color-mix(in oklch, var(--primary) 7%, transparent);
+}
+.week-day[data-status="trained"]:hover {
+  background: color-mix(in oklch, var(--primary) 11%, transparent);
+}
+.week-day[data-status="recovery"] {
+  color: var(--foreground);
+  background: color-mix(in oklch, oklch(0.86 0.06 75) 14%, transparent);
+}
+.week-day[data-status="recovery"]:hover {
+  background: color-mix(in oklch, oklch(0.86 0.06 75) 22%, transparent);
+}
+.week-day[data-status="unlogged"] {
+  color: color-mix(in oklch, var(--foreground) 78%, transparent);
+  background: color-mix(in oklch, var(--foreground) 3.5%, transparent);
+}
+.week-day[data-today="true"]:not([data-selected="true"]) {
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 24%, transparent);
+}
+.week-day[data-selected="true"] {
+  color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 10%, var(--card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 75%, transparent),
+    inset 0 0 0 1.5px color-mix(in oklch, var(--primary) 42%, transparent),
+    0 8px 18px -12px color-mix(in oklch, var(--primary) 36%, transparent);
+}
+.week-day[data-selected="true"][data-activity="rest"] {
+  color: oklch(0.45 0.08 62);
+  background: color-mix(in oklch, oklch(0.86 0.08 75) 18%, var(--card));
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, white 78%, transparent),
+    inset 0 0 0 1.5px color-mix(in oklch, oklch(0.66 0.09 68) 46%, transparent),
+    0 8px 18px -12px color-mix(in oklch, oklch(0.66 0.09 68) 32%, transparent);
+}
+.week-day[data-selected="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 14px;
+  height: 3px;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--primary) 72%, transparent);
+  transform: translateX(-50%);
+}
+.week-day[data-selected="true"][data-activity="rest"]::after {
+  background: color-mix(in oklch, oklch(0.66 0.1 65) 75%, transparent);
+}
+.dark .week-day[data-selected="true"] {
+  background: color-mix(in oklch, var(--primary) 13%, var(--card));
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 12%),
+    inset 0 0 0 1.5px color-mix(in oklch, var(--primary) 45%, transparent),
+    0 8px 18px -12px oklch(0 0 0 / 45%);
+}
+.dark .week-day[data-selected="true"][data-activity="rest"] {
+  color: oklch(0.84 0.08 74);
+  background: color-mix(in oklch, oklch(0.75 0.09 70) 15%, var(--card));
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 12%),
+    inset 0 0 0 1.5px color-mix(in oklch, oklch(0.78 0.09 72) 48%, transparent),
+    0 8px 18px -12px oklch(0 0 0 / 45%);
+}
+
+/* 内容区「休息 / 锻炼」双态切换胶囊 */
+.day-state-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15rem;
+  padding: 0.2rem;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--primary) 8%, var(--secondary));
+  box-shadow:
+    inset 0 1px 3px color-mix(in oklch, var(--foreground) 8%, transparent),
+    inset 0 -1px 0 color-mix(in oklch, var(--card) 60%, transparent);
+}
+.dark .day-state-switch {
+  background: oklch(0.24 0.01 160);
+}
+.day-state-switch-thumb {
+  position: absolute;
+  top: 0.2rem;
+  bottom: 0.2rem;
+  left: 0.2rem;
+  width: calc(50% - 0.275rem);
+  border-radius: 9999px;
+  background: var(--card);
+  box-shadow:
+    0 4px 12px -5px color-mix(in oklch, var(--foreground) 26%, transparent),
+    0 1px 2px color-mix(in oklch, var(--foreground) 12%, transparent),
+    inset 0 1px 0 color-mix(in oklch, white 85%, transparent);
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+.dark .day-state-switch-thumb {
+  background: oklch(0.93 0.012 145);
+  box-shadow:
+    0 4px 14px -5px oklch(0 0 0 / 50%),
+    inset 0 1px 0 oklch(1 0 0 / 50%);
+}
+.day-state-switch[data-state="sport"] .day-state-switch-thumb {
+  transform: translateX(calc(100% + 0.15rem));
+}
+.day-state-switch-option {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  height: 2.05rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border-radius: 9999px;
+  padding: 0 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 550;
+  color: color-mix(in oklch, var(--muted-foreground) 80%, transparent);
+  transition: color 200ms ease;
+}
+.day-state-switch-option[data-active="true"] {
+  font-weight: 600;
+  color: var(--primary);
+}
+.dark .day-state-switch-option[data-active="true"] {
+  color: oklch(0.26 0.05 163);
 }
 
 /* 数值控制面板：深绿微凸圆角块 + 等宽运动风数字 */
@@ -888,11 +1166,11 @@
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* 深色模式：设计稿深绿线条提亮，保证深底可读；选中态反白不受影响 */
+/* 深色模式：设计稿小人适当提亮，保证深底可读 */
 .dark .design-icon[data-selected="false"] {
-  filter: brightness(1.75) saturate(0.9);
+  filter: brightness(1.35) saturate(0.95);
 }
-/* 深色主题下 primary 是浅色，选中态图标需压黑而非反白 */
+/* 深色主题下 primary 是浅色，选中态图标压黑保持对比 */
 .dark .design-icon[data-selected="true"] {
   filter: brightness(0);
 }
@@ -1044,14 +1322,51 @@
 }
 
 .mine-avatar {
+  background: linear-gradient(155deg, #f4f9f1 0%, #d8eee0 100%);
+  box-shadow:
+    0 8px 20px -10px color-mix(in oklch, var(--primary) 42%, transparent),
+    inset 0 1px 0 color-mix(in oklch, white 75%, transparent),
+    inset 0 0 0 1px color-mix(in oklch, var(--primary) 16%, transparent);
+}
+.dark .mine-avatar {
+  background: linear-gradient(155deg, #d7e8dc 0%, #b7d5c2 100%);
+  box-shadow:
+    0 8px 20px -10px oklch(0 0 0 / 45%),
+    inset 0 1px 0 oklch(1 0 0 / 35%),
+    inset 0 0 0 1px oklch(1 0 0 / 16%);
+}
+.mine-avatar-live {
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 4px color-mix(in oklch, var(--primary) 38%, transparent),
+    0 8px 20px -10px color-mix(in oklch, var(--primary) 50%, transparent);
+}
+.mine-avatar-badge {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--primary-foreground);
   background: linear-gradient(
     145deg,
-    color-mix(in oklch, var(--primary) 92%, white),
-    color-mix(in oklch, var(--primary) 78%, oklch(0.55 0.1 160))
+    color-mix(in oklch, var(--primary) 94%, white),
+    color-mix(in oklch, var(--primary) 82%, oklch(0.55 0.1 160))
   );
   box-shadow:
-    0 8px 20px -10px color-mix(in oklch, var(--primary) 55%, transparent),
-    inset 0 1px 0 color-mix(in oklch, white 22%, transparent);
+    0 0 0 2px var(--card),
+    0 3px 8px -3px color-mix(in oklch, var(--primary) 55%, transparent);
+}
+.dark .mine-avatar-badge {
+  color: #faf8f2;
+  background: #59966f;
 }
 
 .mine-chip {
@@ -1165,6 +1480,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.35rem;
 }
+.mine-stats[data-cols="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .mine-stat {
   text-align: center;
   border-radius: 1.1rem;
@@ -1245,202 +1563,95 @@
   background: color-mix(in oklch, var(--destructive) 10%, transparent);
 }
 
-/* 计划页：模板列表 + 编辑器 */
-.plans-hero {
-  background:
-    radial-gradient(ellipse 70% 80% at 0% 0%, color-mix(in oklch, var(--primary) 12%, transparent), transparent 55%),
-    var(--card);
-}
-
-.plans-primary-btn {
-  display: inline-flex;
-  height: 2.5rem;
-  align-items: center;
-  gap: 0.35rem;
-  border-radius: 999px;
-  padding: 0 0.9rem;
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--primary-foreground);
-  background: var(--primary);
-  box-shadow: 0 4px 12px -6px var(--primary);
-  transition: transform 120ms ease, opacity 160ms ease;
-}
-.plans-primary-btn:active {
-  transform: scale(0.97);
-}
-
-.plans-filter {
-  display: inline-flex;
-  gap: 0.15rem;
-  padding: 0.15rem;
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--muted) 55%, var(--card));
-}
-.plans-filter button {
-  height: 1.7rem;
-  border-radius: 999px;
-  padding: 0 0.65rem;
-  font-size: 11px;
-  font-weight: 550;
-  color: var(--muted-foreground);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.plans-filter button[data-active="true"] {
-  color: var(--foreground);
+/* 衡练助手：问答页 + 全站浮框 */
+.assistant-stage {
   background: var(--card);
-  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 8%, transparent);
+  border: 1px solid color-mix(in oklch, var(--foreground) 7%, transparent);
 }
 
-.plans-card {
-  transition: box-shadow 160ms ease;
-}
-.plans-card:hover {
+.assistant-float-trigger {
+  background: var(--primary);
+  color: var(--primary-foreground);
   box-shadow:
-    0 1px 2px color-mix(in oklch, var(--foreground) 4%, transparent),
-    0 14px 32px -18px color-mix(in oklch, var(--primary) 28%, transparent);
+    0 8px 24px -6px color-mix(in oklch, var(--primary) 55%, transparent),
+    0 2px 6px color-mix(in oklch, var(--foreground) 12%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+.assistant-float-trigger:hover {
+  transform: translateY(-2px);
+}
+.assistant-float-trigger:active {
+  transform: scale(0.96);
 }
 
-.plans-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
+.assistant-float-panel {
+  background: color-mix(in oklch, var(--card) 94%, transparent);
+  backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid color-mix(in oklch, var(--foreground) 10%, transparent);
+  box-shadow:
+    0 24px 60px -18px color-mix(in oklch, var(--foreground) 28%, transparent),
+    0 4px 16px -4px color-mix(in oklch, var(--foreground) 10%, transparent);
+}
+
+.assistant-bubble-ai {
+  background: color-mix(in oklch, var(--muted) 42%, var(--card));
+  border: 1px solid color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+
+@keyframes assistant-pulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: scale(0.82);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.assistant-dot {
+  display: inline-block;
+  width: 0.38rem;
+  height: 0.38rem;
   border-radius: 999px;
-  padding: 0.15rem 0.5rem;
-  font-size: 10px;
-  font-weight: 550;
-  letter-spacing: 0.02em;
-  color: color-mix(in oklch, var(--foreground) 72%, transparent);
-  background: color-mix(in oklch, var(--muted) 55%, transparent);
-}
-.plans-tag-muted {
-  color: var(--muted-foreground);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
-}
-.plans-tag-warn {
-  color: oklch(0.45 0.08 70);
-  background: oklch(0.96 0.03 85);
-}
-
-.plans-thumb-wrap {
-  display: inline-flex;
-  border-radius: 0.65rem;
-  background: color-mix(in oklch, var(--muted) 40%, var(--card));
-  box-shadow: 0 0 0 2px var(--card);
-}
-
-.plans-start-btn {
-  display: inline-flex;
-  height: 2rem;
-  align-items: center;
-  gap: 0.3rem;
-  border-radius: 999px;
-  padding: 0 0.75rem;
-  font-size: 11px;
-  font-weight: 550;
-  color: var(--primary-foreground);
   background: var(--primary);
-  transition: opacity 160ms ease, transform 120ms ease;
+  animation: assistant-pulse 1.2s infinite ease-in-out;
 }
-.plans-start-btn:disabled {
-  opacity: 0.4;
+.assistant-dot:nth-child(2) {
+  animation-delay: 0.16s;
 }
-.plans-start-btn:not(:disabled):active {
-  transform: scale(0.97);
-}
-
-.plans-icon-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
-  border-radius: 999px;
-  color: color-mix(in oklch, var(--foreground) 48%, transparent);
-  transition: background-color 160ms ease, color 160ms ease;
-}
-.plans-icon-btn:hover:not(:disabled) {
-  color: var(--primary);
-  background: color-mix(in oklch, var(--primary) 10%, transparent);
-}
-.plans-icon-btn:disabled {
-  opacity: 0.3;
+.assistant-dot:nth-child(3) {
+  animation-delay: 0.32s;
 }
 
-.plans-editor {
-  background: var(--card);
+.assistant-prose > * + * {
+  margin-top: 0.45rem;
 }
-
-.plans-seg {
-  display: flex;
-  gap: 0.2rem;
-  padding: 0.2rem;
-  border-radius: 999px;
-  background: color-mix(in oklch, var(--muted) 55%, var(--card));
-}
-.plans-seg-item {
-  flex: 1;
-  height: 2rem;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 550;
-  color: var(--muted-foreground);
-  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
-}
-.plans-seg-item[data-active="true"] {
+.assistant-prose h3,
+.assistant-prose h4 {
+  font-weight: 600;
   color: var(--foreground);
-  background: var(--card);
-  box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 8%, transparent);
+  margin-top: 0.65rem;
 }
-
-.plans-select {
-  display: block;
-  width: 100%;
-  height: 2.5rem;
-  border: 0;
-  border-radius: 0.9rem;
-  padding: 0 0.85rem;
-  background: color-mix(in oklch, var(--muted) 45%, var(--card));
-  font-size: 0.875rem;
-  color: var(--foreground);
-  outline: none;
+.assistant-prose ul,
+.assistant-prose ol {
+  padding-left: 1.15rem;
 }
-.plans-select:focus {
-  box-shadow: 0 0 0 2px color-mix(in oklch, var(--primary) 28%, transparent);
+.assistant-prose ul {
+  list-style-type: disc;
 }
-
-.plans-row {
-  border-radius: 1rem;
-  padding: 0.75rem;
-  background: color-mix(in oklch, var(--muted) 28%, var(--card));
+.assistant-prose ol {
+  list-style-type: decimal;
 }
-
-.plans-num {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  font-size: 10px;
-  font-weight: 550;
-  letter-spacing: 0.04em;
-  color: var(--muted-foreground);
+.assistant-prose li + li {
+  margin-top: 0.2rem;
 }
-.plans-num input {
-  height: 2rem;
-  width: 100%;
-  border: 0;
-  border-radius: 0.65rem;
-  padding: 0 0.5rem;
-  background: var(--card);
-  font-family: var(--font-digit);
-  font-size: 0.8125rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--foreground);
-  outline: none;
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--foreground) 6%, transparent);
-}
-.plans-num input:focus {
-  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 35%, transparent);
+.assistant-prose code {
+  border-radius: 0.35rem;
+  padding: 0.08rem 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
 }
 
 /* 训练设置弹层 */
@@ -1637,6 +1848,91 @@
     border-top-color: color-mix(in oklch, var(--primary) 45%, transparent);
     opacity: 0.85;
   }
+}
+
+@keyframes mascot-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+@keyframes mascot-sway {
+  0%, 100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes mascot-wave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-9deg);
+  }
+  60% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes mascot-talk {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.02);
+  }
+}
+
+@keyframes mascot-cheer {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes mascot-bubble {
+  0%, 100% {
+    transform: translateY(0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.mascot-float {
+  animation: mascot-float 3s ease-in-out infinite;
+}
+.mascot-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: mascot-sway 3.2s ease-in-out infinite;
+}
+.mascot-arm-wave {
+  transform-box: fill-box;
+  transform-origin: bottom left;
+  animation: mascot-wave 2.1s ease-in-out infinite;
+}
+.mascot-talk {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: mascot-talk 0.65s ease-in-out infinite;
+}
+.mascot-cheer {
+  animation: mascot-cheer 0.9s ease-in-out infinite;
+}
+.mascot-bubble,
+.mascot-sparkle {
+  animation: mascot-bubble 1.8s ease-in-out infinite;
 }
 
 .skip-link {

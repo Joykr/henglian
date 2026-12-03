@@ -1,5 +1,6 @@
 "use client";
 
+import { AssistantMascot } from "@/components/assistant-mascot";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { bodyMetricAsOf, DEFAULT_PLAN_WEIGHT_KG, estimatePlanKcal, formatKcal } from "@/lib/calories";
@@ -7,12 +8,11 @@ import { MODE_LABEL } from "@/lib/copy";
 import { formatLocalDate, isoWeekKey, parseLocalDate, weekdayMon1 } from "@/lib/dates";
 import { getCoaching } from "@/lib/coaching";
 import { getExercise } from "@/lib/exercises";
-import { DesignIcon, EquipmentIcon, SetsIcon } from "@/components/marks";
+import { ActivityIcon, DesignIcon, EquipmentIcon, ModeIcon, SetsIcon, WorkoutRestMascot } from "@/components/marks";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { resolveMode } from "@/lib/mode";
 import { buildFocusPlan, buildWorkout, FOCUS_LABEL, FOCUS_ORDER, isSessionFocus, recommendedWeek, WEEKDAY_LABELS, type SessionFocus } from "@/lib/programs";
 import { DEFAULT_DUMBBELL_KG, type Exercise, type PlannedExercise, type Settings, type WeekFocusChoice } from "@/lib/types";
-import { draftToTemplate } from "@/lib/templates";
 import { createActiveSession, exerciseRecord, lastWeight, validateCompletedEdit } from "@/lib/session";
 import { createId } from "@/lib/format";
 import { HeroCarousel } from "@/components/hero-carousel";
@@ -22,7 +22,7 @@ import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
-import { AddExerciseIcon, AddRecordIcon, CheckIcon, EditIcon, InfoIcon, MoveDownIcon, MoveUpIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
+import { AddExerciseIcon, AddRecordIcon, CheckIcon, EditIcon, InfoIcon, MoveDownIcon, MoveUpIcon, TrashIcon } from "@/components/pictograms";
 import { durationHeat, focusesFromSession } from "@/lib/session-display";
 import type { CompletedSession } from "@/lib/types";
 import type { DayPlan } from "@/lib/programs";
@@ -59,6 +59,9 @@ export function TodayView() {
   const [weekFocusOpen, setWeekFocusOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const selected = week.find((day) => day.date === selectedDate) ?? week.find((day) => day.isToday) ?? week[0];
+  const defaultWeek = recommendedWeek({ ...state.settings, weekFocus: {} }, today);
+  const defaultSelected = defaultWeek[selected.weekday - 1] ?? selected;
+  const selectedOverride = weekFocus[String(selected.weekday)];
   const activeFocus = focus === "week" ? selected.focus : focus;
   const selectedDaySessions = focus === "week" ? (sessionsByDate[selected.date] ?? []) : [];
   const recordedTraining = selectedDaySessions.filter((session) => session.dayType !== "recovery");
@@ -74,6 +77,20 @@ export function TodayView() {
     : null;
   const shown = recordedRecoveryOnly ? null : (recordedPlan ?? focusPlan ?? dayPlan);
   const displayTitle = shown ? titleWithoutMode(shown.title) : "恢复日";
+  // 本周选中区：锻炼态时优先跟部位/记录走，没有明确部位再按训练类型兜底。
+  const shownFocus: SessionFocus | null = !shown ? null : (() => {
+    if (focus !== "week" && activeFocus) return activeFocus;
+    const recordedFocus = recordedTraining.flatMap(focusesFromSession)[0];
+    if (recordedFocus) return recordedFocus;
+    if (selectedOverride && isSessionFocus(selectedOverride)) return selectedOverride;
+    if (selected.focus) return selected.focus;
+    if (activeFocus) return activeFocus;
+    if (shown.dayType === "push") return "chest";
+    if (shown.dayType === "pull") return "back";
+    if (shown.dayType === "legs") return "legs";
+    if (shown.dayType === "core") return "core";
+    return null;
+  })();
   const exercises = arranged ?? shown?.exercises ?? [];
   const customExercises = state.customExercises ?? [];
   const planWeightKg = bodyMetricAsOf(state.bodyMetrics ?? [], selected.date)?.weightKg ?? DEFAULT_PLAN_WEIGHT_KG;
@@ -108,6 +125,15 @@ export function TodayView() {
     else if (value !== "" && isSessionFocus(value)) choice = value;
     else if (value !== "") return;
     dispatch({ type: "set-week-focus", weekKey, weekday, focus: choice });
+  }
+
+  function switchSelectedDayMode(nextKind: "rest" | "sport") {
+    if (nextKind === "rest") {
+      changeWeekFocus(selected.weekday, "rest");
+      return;
+    }
+    // 切到锻炼：若默认原本就是训练日则恢复推荐，否则默认切到「练核心」供继续点选部位
+    changeWeekFocus(selected.weekday, defaultSelected.kind === "train" ? "" : "core");
   }
 
   /** 用不带个人偏好的设置重算一次，供清空某个字段或「恢复推荐」时取默认值。 */
@@ -220,7 +246,10 @@ export function TodayView() {
       ) : null}
       {state.active ? (
         <section className="rounded-2xl bg-card p-5 ring-1 ring-foreground/10">
-          <h2 className="font-heading text-2xl">还有一次训练没结束</h2>
+          <div className="flex items-center gap-3">
+            <AssistantMascot mood="cheer" size={52} />
+            <h2 className="font-heading text-2xl">还有一次训练没结束</h2>
+          </div>
           <p className="mt-2 text-sm text-muted-foreground">仍按开始时的模式保存，切换模式不影响这次训练。</p>
           <Button type="button" className="mt-4 h-10 px-4" onClick={() => router.push("/train")}>继续这次训练</Button>
         </section>
@@ -257,7 +286,7 @@ export function TodayView() {
               title={resolved.mode === "home" ? "居家" : "出差"}
               aria-label={resolved.mode === "home" ? "居家" : "出差"}
             >
-              <DesignIcon name={resolved.mode} className="size-5" />
+              <ModeIcon mode={resolved.mode} colored className="h-5 w-7" />
             </span>
           </h2>
           <button
@@ -289,6 +318,7 @@ export function TodayView() {
             // 有记录时跟月历一致：恢复→休息态，训练→运动态；无记录才退回本周计划
             const statusKind = recoveryOnly ? "rest" : trained ? "train" : day.kind;
             const statusLabel = recoveryOnly ? "恢复" : trained ? "已训练" : unlogged ? "未记" : day.label;
+            const dayStatus = recoveryOnly ? "recovery" : trained ? "trained" : unlogged && !day.isToday ? "unlogged" : undefined;
             return (
               <button
                 key={day.date}
@@ -299,24 +329,34 @@ export function TodayView() {
                 title={statusLabel}
                 data-heat={heat || undefined}
                 data-kind={recoveryOnly ? "recovery" : undefined}
-                className={`group relative flex min-h-[4.5rem] flex-col items-center justify-start rounded-2xl px-0.5 py-2 text-center transition-all duration-200 ease-out hover:-translate-y-0.5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[5rem] sm:px-1 ${
-                  chosen && !day.isToday
-                    ? "bg-primary text-primary-foreground shadow-[0_8px_20px_-10px_var(--primary)]"
-                    : recoveryOnly
-                      ? "bg-card text-muted-foreground hover:bg-secondary/40"
-                      : trained
-                        ? "bg-primary/[0.1] text-foreground hover:bg-primary/[0.14]"
-                        : unlogged && !day.isToday
-                          ? "bg-primary/[0.06] text-foreground hover:bg-primary/[0.1]"
-                          : "bg-transparent text-muted-foreground hover:bg-secondary/50"
-                }`}
+                data-selected={chosen ? "true" : "false"}
+                data-today={day.isToday ? "true" : "false"}
+                data-status={dayStatus}
+                data-activity={statusKind === "train" ? "train" : "rest"}
+                className="week-day group flex min-h-[4.75rem] flex-col items-center justify-start rounded-2xl px-0.5 pt-2 pb-3 text-center hover:-translate-y-0.5 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 sm:min-h-[5.25rem] sm:px-1 sm:pt-2.5 sm:pb-3.5"
                 onClick={() => { setFocus("week"); setSelectedDate(day.date); }}
               >
-                <span className={`block whitespace-nowrap text-[10px] sm:text-xs ${day.isToday ? "rounded-full bg-primary px-1.5 py-0.5 font-semibold text-primary-foreground" : ""}`}>周{WEEKDAY_LABELS[index]}</span>
-                <DesignIcon
-                  name={statusKind === "train" ? "sport" : "rest"}
-                  selected={chosen && !day.isToday}
-                  className={`mx-auto mt-1.5 size-7 sm:size-9 ${chosen && !day.isToday ? "" : statusKind === "rest" ? "opacity-65 saturate-50" : ""}`}
+                <span
+                  className={`block whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] leading-none sm:text-xs ${
+                    day.isToday
+                      ? "bg-primary/14 font-semibold text-primary"
+                      : chosen
+                        ? "font-semibold"
+                        : "font-medium"
+                  }`}
+                >
+                  周{WEEKDAY_LABELS[index]}
+                </span>
+                <ActivityIcon
+                  kind={statusKind === "train" ? "sport" : "rest"}
+                  colored
+                  className={`mx-auto mt-1.5 size-8 transition-transform duration-200 ease-out sm:size-9 ${
+                    chosen
+                      ? "scale-[1.06] drop-shadow-[0_3px_6px_rgba(45,58,51,0.12)]"
+                      : trained || recoveryOnly || day.isToday
+                        ? ""
+                        : "opacity-70 group-hover:opacity-95"
+                  }`}
                 />
               </button>
             );
@@ -392,33 +432,173 @@ export function TodayView() {
       </section>
       <div>
         <article key={`${focus}-${selectedDate}`} className="soft-card min-w-0 animate-in fade-in-0 slide-in-from-bottom-1 rounded-3xl p-5 duration-200 ease-out motion-reduce:animate-none sm:p-6">
-          <div className="flex items-center gap-2">
-            <h2 className="min-w-0 font-heading text-[1.65rem] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
-              {displayTitle}
-            </h2>
-            {planKcal != null ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2.5">
               <span
-                className="inline-flex shrink-0 items-baseline gap-0.5 self-center rounded-full bg-primary/10 px-2 py-0.5 font-sans text-[12px] font-semibold tracking-normal text-primary"
-                title="按当前处方估算，做完约消耗"
-                aria-label={`预计消耗约 ${formatKcal(planKcal)} 千卡`}
+                data-testid="day-detail-icon"
+                data-focus={shownFocus ?? (shown ? "sport" : "rest")}
+                className="inline-flex shrink-0 items-center justify-center"
               >
-                约<span className="font-digit tabular-nums">{formatKcal(planKcal)}</span>
-                <span className="text-[10px] font-medium opacity-80">kcal</span>
+                {shownFocus ? (
+                  <DesignIcon name={shownFocus} className="h-11 w-11 sm:h-12 sm:w-12" />
+                ) : (
+                  <WorkoutRestMascot
+                    kind={shown ? "sport" : "rest"}
+                    colored
+                    className="h-10 w-12 shrink-0 sm:h-11 sm:w-[52px]"
+                  />
+                )}
               </span>
-            ) : null}
-            {shown ? (
+              <h2 className="min-w-0 font-heading text-[1.65rem] font-semibold leading-tight tracking-[-0.02em] text-foreground sm:text-[1.85rem]">
+                {displayTitle}
+              </h2>
+              {planKcal != null ? (
+                <span
+                  className="inline-flex shrink-0 items-baseline gap-0.5 self-center rounded-full bg-primary/10 px-2 py-0.5 font-sans text-[12px] font-semibold tracking-normal text-primary"
+                  title="按当前处方估算，做完约消耗"
+                  aria-label={`预计消耗约 ${formatKcal(planKcal)} 千卡`}
+                >
+                  约<span className="font-digit tabular-nums">{formatKcal(planKcal)}</span>
+                  <span className="text-[10px] font-medium opacity-80">kcal</span>
+                </span>
+              ) : null}
+            </div>
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              {focus === "week" && selectedDaySessions.length === 0 ? (
+                <div
+                  role="group"
+                  aria-label={`周${WEEKDAY_LABELS[selected.weekday - 1]}锻炼或休息`}
+                  data-testid="day-state-switch"
+                  data-state={shown ? "sport" : "rest"}
+                  className="day-state-switch"
+                >
+                  <span aria-hidden="true" className="day-state-switch-thumb" />
+                  <button
+                    type="button"
+                    data-testid="day-state-rest"
+                    aria-pressed={!shown}
+                    data-active={!shown}
+                    className="day-state-switch-option focus-visible:outline-2 focus-visible:outline-offset-2"
+                    onClick={() => switchSelectedDayMode("rest")}
+                  >
+                    <WorkoutRestMascot kind="rest" colored={!shown} className="h-5 w-6" />
+                    <span className="whitespace-nowrap">休息</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="day-state-sport"
+                    aria-pressed={Boolean(shown)}
+                    data-active={Boolean(shown)}
+                    className="day-state-switch-option focus-visible:outline-2 focus-visible:outline-offset-2"
+                    onClick={() => { if (!shown) switchSelectedDayMode("sport"); }}
+                  >
+                    <span className="whitespace-nowrap">锻炼</span>
+                    <WorkoutRestMascot kind="sport" colored={Boolean(shown)} className="h-5 w-6" />
+                  </button>
+                </div>
+              ) : null}
+              {shown ? (
+                <button
+                  type="button"
+                  data-testid="today-picker-open"
+                  aria-label="从动作库加入"
+                  title="从动作库加入"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95"
+                  onClick={() => setPickerOpen(true)}
+                >
+                  <AddExerciseIcon className="size-[1.15rem]" />
+                </button>
+              ) : null}
+            </div>
+          </div>
+          {focus === "week" && selectedDaySessions.length > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-secondary/55 px-3.5 py-2 text-xs text-muted-foreground">
+              <span>周{WEEKDAY_LABELS[selected.weekday - 1]}已有月历记录，按实际记录展示</span>
               <button
                 type="button"
-                data-testid="today-picker-open"
-                aria-label="从动作库加入"
-                title="从动作库加入"
-                className="ml-auto inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-95"
-                onClick={() => setPickerOpen(true)}
+                className="font-medium text-primary hover:underline"
+                onClick={() => router.push(`/calendar?date=${selected.date}`)}
               >
-                <AddExerciseIcon className="size-[1.15rem]" />
+                去月历修改
               </button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
+          {focus === "week" && selectedDaySessions.length === 0 && shown ? (
+            <div
+              role="group"
+              aria-label={`选择周${WEEKDAY_LABELS[selected.weekday - 1]}训练部位`}
+              data-testid="day-focus-pills"
+              className="mt-3.5 flex flex-wrap items-center gap-1.5"
+            >
+              <span className="mr-0.5 text-xs text-muted-foreground">部位：</span>
+              {defaultSelected.kind === "train" ? (
+                <button
+                  type="button"
+                  data-testid="day-focus-default"
+                  aria-pressed={!selectedOverride}
+                  onClick={() => changeWeekFocus(selected.weekday, "")}
+                  className={`inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium transition-colors ${
+                    !selectedOverride
+                      ? "bg-primary/15 font-semibold text-primary ring-1 ring-primary/30"
+                      : "bg-secondary/70 text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  推荐·{defaultSelected.label}
+                </button>
+              ) : null}
+              {FOCUS_ORDER.map((item) => {
+                const active = selectedOverride === item;
+                return (
+                  <button
+                    key={item}
+                    type="button"
+                    data-testid={`day-focus-${item}`}
+                    aria-pressed={active}
+                    onClick={() => changeWeekFocus(selected.weekday, item)}
+                    className={`inline-flex h-7 items-center rounded-full px-2.5 text-xs font-medium transition-colors ${
+                      active
+                        ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                        : "bg-secondary/70 text-foreground/80 hover:bg-secondary hover:text-foreground"
+                    }`}
+                  >
+                    {FOCUS_LABEL[item].replace(/^练/, "")}
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
+          {focus === "week" && selectedDaySessions.length === 0 && !shown ? (
+            <div className="mt-4 rounded-2xl bg-secondary/45 px-4 py-3.5" data-testid="day-rest-panel">
+              <p className="text-sm text-muted-foreground">今天安排休息，让肌肉和神经充分恢复。</p>
+              <div
+                role="group"
+                aria-label={`把周${WEEKDAY_LABELS[selected.weekday - 1]}改为训练部位`}
+                className="mt-3 flex flex-wrap items-center gap-1.5"
+              >
+                <span className="mr-0.5 text-xs text-muted-foreground">或改为练：</span>
+                {defaultSelected.kind === "train" ? (
+                  <button
+                    type="button"
+                    onClick={() => changeWeekFocus(selected.weekday, "")}
+                    className="inline-flex h-7 items-center rounded-full bg-secondary px-2.5 text-xs font-medium text-primary transition-colors hover:bg-primary/12"
+                  >
+                    推荐·{defaultSelected.label}
+                  </button>
+                ) : null}
+                {FOCUS_ORDER.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    data-testid={`day-focus-${item}`}
+                    onClick={() => changeWeekFocus(selected.weekday, item)}
+                    className="inline-flex h-7 items-center rounded-full bg-card px-2.5 text-xs font-medium text-foreground/80 ring-1 ring-foreground/8 transition-colors hover:bg-primary/10 hover:text-primary"
+                  >
+                    {FOCUS_LABEL[item].replace(/^练/, "")}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
           {shown ? (
             <ol className="mt-5 space-y-3">
               {exercises.map((item, index) => {
@@ -526,54 +706,31 @@ export function TodayView() {
             </details>
           ) : null}
           {error ? <p role="alert" className="mt-3 text-sm text-destructive">{error}</p> : null}
-          <div className="mt-5 flex flex-wrap gap-2">
-            {shown ? (
-              <>
-                <Button
-                  type="button"
-                  className="h-10 px-4"
-                  data-testid="start-workout"
-                  title={recordedTraining.length > 0 ? "这一天已有训练记录" : undefined}
-                  onClick={() => start(shown, withEffectiveWeights(exercises))}
-                  disabled={Boolean(state.active) || recordedTraining.length > 0}
-                >开始训练</Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="h-10 px-4"
-                  data-testid="save-today-record"
-                  title="把这次训练作为一条已完成记录保存到月历"
-                  disabled={Boolean(savedId) || exercises.length === 0 || Boolean(state.active)}
-                  onClick={() => saveToday(shown, withEffectiveWeights(exercises))}
-                ><AddRecordIcon />{savedId ? "已保存" : "保存记录"}</Button>
-                <Button type="button" variant="outline" className="h-10 px-4" onClick={() => {
-                  if (!shown) return;
-                  const name = shown.title.slice(0, 30);
-                  dispatch({
-                    type: "save-template",
-                    template: draftToTemplate({
-                      name,
-                      mode: shown.mode,
-                      dayType: shown.dayType,
-                      exercises: withEffectiveWeights(exercises).map((item, index) => ({
-                        key: `row_${index + 1}`,
-                        exerciseId: item.exerciseId,
-                        sets: item.sets,
-                        reps: item.reps,
-                        durationSec: item.durationSec,
-                        restSec: item.restSec,
-                        weightKg: item.weightKg,
-                      })),
-                    }, new Date().toISOString(), createId("tpl")),
-                  });
-                  setError(undefined);
-                  router.push("/plans");
-                }}><SaveIcon />存为模板</Button>
-              </>
-            ) : (
+          {shown ? (
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Button
+                type="button"
+                className="h-10 px-4"
+                data-testid="start-workout"
+                title={recordedTraining.length > 0 ? "这一天已有训练记录" : undefined}
+                onClick={() => start(shown, withEffectiveWeights(exercises))}
+                disabled={Boolean(state.active) || recordedTraining.length > 0}
+              >开始训练</Button>
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-10 px-4"
+                data-testid="save-today-record"
+                title="把这次训练作为一条已完成记录保存到月历"
+                disabled={Boolean(savedId) || exercises.length === 0 || Boolean(state.active)}
+                onClick={() => saveToday(shown, withEffectiveWeights(exercises))}
+              ><AddRecordIcon />{savedId ? "已保存" : "保存记录"}</Button>
+            </div>
+          ) : focus !== "week" ? (
+            <div className="mt-5 flex flex-wrap gap-2">
               <Button type="button" variant="outline" className="h-10 px-4" onClick={() => setFocus("core")}>改为练核心</Button>
-            )}
-          </div>
+            </div>
+          ) : null}
           {savedId ? (
             <p role="status" data-testid="save-today-feedback" className="mt-2 flex flex-wrap items-center gap-2 text-xs text-primary">
               <CheckIcon className="size-3.5" />已保存到月历

@@ -1,9 +1,11 @@
 import { getExercise } from "@/lib/exercises";
+import { healthRangeOnDate } from "@/lib/health-ranges";
 import type {
   ActiveSession,
   CompletedSession,
   DayType,
   Exercise,
+  HealthRange,
   ExerciseRecord,
   Goal,
   Mode,
@@ -354,9 +356,12 @@ export function removeHistorySet(session: CompletedSession, instanceId: string, 
   };
 }
 
-export function validateCompletedEdit(session: CompletedSession, today: string): string[] {
+export function validateCompletedEdit(session: CompletedSession, today: string, healthRanges: readonly HealthRange[] = []): string[] {
   const errors: string[] = [];
   const isRecovery = session.dayType === "recovery";
+  if (isRecovery && healthRangeOnDate(session.date, healthRanges, "acne")) {
+    errors.push("长痘修养期间不记恢复日，请改成训练记录或换一天。");
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(session.date)) errors.push("日期格式应为 YYYY-MM-DD。");
   else if (session.date > today) errors.push("不能把记录改到未来的日期。");
   if (session.notes.length > 200) errors.push("备注请少于 200 字。");

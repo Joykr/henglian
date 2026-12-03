@@ -321,3 +321,88 @@ export function ChartIcon({ className }: { className?: string }) {
     </Glyph>
   );
 }
+
+/** 「衡练助手」：圆润对话气泡带星芒，对应全局 AI 助手入口与浮框。 */
+export function NavAssistantIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path
+        d="M5.5 6.5h13a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10l-4.2 3v-3H5.5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"
+        {...ink}
+      />
+      <path
+        d="M12 8.9 12.8 11.2 15.1 12 12.8 12.8 12 15.1 11.2 12.8 8.9 12 11.2 11.2Z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </Glyph>
+  );
+}
+
+export function SendIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M4.5 12h14.5" {...ink} />
+      <path d="M13.2 6.5 19 12l-5.8 5.5" {...ink} />
+    </Glyph>
+  );
+}
+
+export function StopIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <rect x="6.5" y="6.5" width="11" height="11" rx="2.2" fill="currentColor" stroke="none" />
+    </Glyph>
+  );
+}
+
+export function ExpandIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M14.5 5H19v4.5M9.5 19H5v-4.5M19 5l-5.5 5.5M5 19l5.5-5.5" {...ink} />
+    </Glyph>
+  );
+}
+
+export function CloseIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" {...ink} />
+    </Glyph>
+  );
+}
+
+export function NewChatIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M12 5.5v13M5.5 12h13" {...ink} />
+    </Glyph>
+  );
+}
+
+export function KeyIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <circle cx="8.5" cy="14.5" r="3.2" {...ink} />
+      <path d="M11 12.2 18.5 4.8M15.8 7.5l2.2 2.2M17.6 5.7l1.8 1.8" {...ink} />
+    </Glyph>
+  );
+}
+
+export function ExternalLinkIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <path d="M14 5h5v5M19 5l-7.5 7.5" {...ink} />
+      <path d="M18 13.5v4a1.5 1.5 0 0 1-1.5 1.5h-10A1.5 1.5 0 0 1 5 17.5v-10A1.5 1.5 0 0 1 6.5 6h4" {...ink} />
+    </Glyph>
+  );
+}
+
+export function CopyIcon({ className }: { className?: string }) {
+  return (
+    <Glyph className={className}>
+      <rect x="9" y="9" width="10" height="10" rx="2" {...ink} />
+      <path d="M15 9V6.8A1.8 1.8 0 0 0 13.2 5H6.8A1.8 1.8 0 0 0 5 6.8v6.4A1.8 1.8 0 0 0 6.8 15H9" {...ink} />
+    </Glyph>
+  );
+}

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { AppShell } from "@/components/app-shell";
+import { AssistantProvider } from "@/components/assistant-provider";
 import { AuthProvider } from "@/components/auth-provider";
 import { ServiceWorkerRegister } from "@/components/sw-register";
 import { StoreProvider } from "@/components/store";
@@ -28,8 +29,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <TooltipProvider>
           <AuthProvider>
             <StoreProvider>
-              <AppShell>{children}</AppShell>
-              <ServiceWorkerRegister />
+              <AssistantProvider>
+                <AppShell>{children}</AppShell>
+                <ServiceWorkerRegister />
+              </AssistantProvider>
             </StoreProvider>
           </AuthProvider>
         </TooltipProvider>

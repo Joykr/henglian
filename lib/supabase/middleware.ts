@@ -45,6 +45,9 @@ export async function updateSession(request: NextRequest) {
   const isAuthCallback = path.startsWith("/auth/");
 
   if (!user && !isAuthPage && !isAuthCallback) {
+    if (path.startsWith("/api/")) {
+      return NextResponse.json({ error: "请先登录" }, { status: 401 });
+    }
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

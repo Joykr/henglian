@@ -1,5 +1,6 @@
 "use client";
 
+import { AssistantMascot } from "@/components/assistant-mascot";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getCoaching } from "@/lib/coaching";
@@ -59,8 +60,9 @@ export function TrainView() {
   if (!active) {
     return (
       <div className="mx-auto max-w-xl py-10">
-        <h1 className="text-4xl tracking-tight">当前没有进行中的训练</h1>
-        <p className="mt-3 text-sm text-muted-foreground">从今日建议或模板开始。刷新后会尽量回到这次训练。</p>
+        <AssistantMascot mood="idle" size={88} />
+        <h1 className="mt-2 text-4xl tracking-tight">当前没有进行中的训练</h1>
+        <p className="mt-3 text-sm text-muted-foreground">从今日建议开始。刷新后会尽量回到这次训练。</p>
         <Button type="button" className="mt-6 h-10" onClick={() => router.push("/")}>返回今日</Button>
       </div>
     );
@@ -88,9 +90,12 @@ export function TrainView() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-3">
+          <AssistantMascot mood={active.status === "paused" ? "comfort" : "cheer"} size={64} />
+          <div>
           <p className="text-sm text-muted-foreground">{MODE_LABEL[active.mode]} · {active.status === "paused" ? "已暂停" : "进行中"}</p>
           <h1 className="mt-1 text-4xl tracking-tight">{active.name}</h1>
+          </div>
         </div>
         <p className="font-heading text-5xl tabular-nums" aria-label={`已训练 ${formatClock(elapsed)}`}>{formatClock(elapsed)}</p>
       </header>

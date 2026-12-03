@@ -1,5 +1,6 @@
 "use client";
 
+import { AssistantMascot } from "@/components/assistant-mascot";
 import { FormEvent, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
@@ -71,6 +72,7 @@ function LoginForm() {
   return (
     <div className="mx-auto flex min-h-[70vh] max-w-md flex-col justify-center gap-6 px-4 py-10">
       <header>
+        <AssistantMascot mood="cheer" size={84} />
         <p className="text-sm text-muted-foreground">衡练 · 云端记录</p>
         <h1 className="mt-1 font-heading text-3xl tracking-tight">{mode === "in" ? "登录" : "注册"}</h1>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">

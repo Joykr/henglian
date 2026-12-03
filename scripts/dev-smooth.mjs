@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = Number(process.env.PORT || 43123);
 const HOST = "127.0.0.1";
-const ROUTES = ["/", "/plans", "/library", "/calendar", "/data", "/train"];
+const ROUTES = ["/", "/assistant", "/library", "/calendar", "/data", "/train"];
 const warmOnly = process.argv.includes("--warm-only");
 const fresh = process.argv.includes("--fresh");
 
@@ -87,7 +87,7 @@ async function main() {
   }
 
   const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
-  const child = spawn(process.execPath, [nextBin, "dev", "-H", "0.0.0.0", "-p", String(PORT)], {
+  const child = spawn(process.execPath, [nextBin, "dev", "-H", "::", "-p", String(PORT)], {
     cwd: ROOT,
     env,
     stdio: "inherit",

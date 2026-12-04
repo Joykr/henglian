@@ -337,7 +337,7 @@ function ExerciseCard({
               </div>
               {coaching?.muscles ? (
                 <p className="mt-1 line-clamp-1 text-[12px] leading-relaxed text-muted-foreground">
-                  {coaching.muscles}
+                  <span className="lib-muscle-tag rounded-full px-1.5 py-0.5">{coaching.muscles}</span>
                 </p>
               ) : exercise.howTo ? (
                 <p className="mt-1 line-clamp-1 text-[12px] leading-relaxed text-muted-foreground">
@@ -410,8 +410,9 @@ function PartChip({ current, onClick, children }: { current: boolean; onClick: (
     <button
       type="button"
       aria-pressed={current}
+      data-current={current ? "true" : "false"}
       onClick={onClick}
-      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] ${
+      className={`lib-part-chip inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] ${
         current
           ? "bg-primary text-primary-foreground shadow-[0_4px_12px_-6px_var(--primary)]"
           : "bg-card/80 text-muted-foreground ring-1 ring-foreground/8 hover:text-foreground"
@@ -437,9 +438,10 @@ function EquipSeg({
     <button
       type="button"
       aria-pressed={current}
+      data-current={current ? "true" : "false"}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-all disabled:opacity-40 ${
+      className={`lib-equip-chip inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition-all disabled:opacity-40 ${
         current ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
       }`}
     >

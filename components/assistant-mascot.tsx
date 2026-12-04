@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useStore } from "@/components/store";
 
 export type MascotMood =
   | "idle"
@@ -39,9 +40,29 @@ export function AssistantMascot({
   className?: string;
   animated?: boolean;
 }) {
+  const { state } = useStore();
   const uid = useId().replace(/:/g, "");
   const bodyGradId = `mascot-body-${uid}`;
   const clipBodyId = `mascot-clip-${uid}`;
+
+  // 粉小猪主题下用场景插画替换豆芽 SVG，保留尺寸与动画容器约定。
+  if (state.settings.skin === "piggy") {
+    const src = mood === "cheer" || mood === "talking"
+      ? "/design-icons/piggy/mascot-cheer.png"
+      : "/design-icons/piggy/mascot-idle.png";
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        width={size}
+        height={size}
+        className={`shrink-0 select-none object-contain ${animated ? "mascot-float" : ""} ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
 
   const bodyAnimClass = animated
     ? mood === "talking"
@@ -563,9 +584,22 @@ export function MascotAvatar({
   animated?: boolean;
   className?: string;
 }) {
+  const { state } = useStore();
   const uid = useId().replace(/:/g, "");
   const bodyGradId = `avatar-body-${uid}`;
   const clipBodyId = `avatar-clip-${uid}`;
+
+  if (state.settings.skin === "piggy") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={active ? "/design-icons/piggy/avatar-2.png" : "/design-icons/piggy/avatar-1.png"}
+        alt=""
+        aria-hidden="true"
+        className={`block size-full select-none object-contain ${className}`}
+      />
+    );
+  }
 
   return (
     <svg

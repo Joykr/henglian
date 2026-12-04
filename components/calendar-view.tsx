@@ -18,7 +18,7 @@ import { resolveMode } from "@/lib/mode";
 import type { CompletedSession, DayType, Goal, Mode, SetRecord } from "@/lib/types";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { HealthRangeDialog } from "@/components/health-range-dialog";
-import { DesignIcon, ModeIcon } from "@/components/marks";
+import { DesignIcon, ModeIcon, UnloggedIcon } from "@/components/marks";
 import { SessionPhotoEditor, SessionPhotoGallery } from "@/components/session-photos";
 import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
@@ -176,7 +176,7 @@ export function CalendarView() {
   const viewingOtherMonth = cursor.getFullYear() !== new Date().getFullYear() || cursor.getMonth() !== new Date().getMonth();
 
   return (
-    <div className="mx-auto flex h-[calc(100dvh-12.25rem)] max-h-[calc(100dvh-12.25rem)] min-h-0 w-full max-w-5xl flex-col gap-2.5 lg:h-[calc(100dvh-7.75rem)] lg:max-h-[calc(100dvh-7.75rem)]">
+    <div className="mx-auto flex h-[calc(100dvh-12.25rem)] max-h-[calc(100dvh-12.25rem)] min-h-[43rem] w-full max-w-5xl flex-col gap-2.5 lg:h-[calc(100dvh-7.75rem)] lg:max-h-[calc(100dvh-7.75rem)]">
       <header className="cal-toolbar shrink-0">
         <nav className="cal-month-nav" aria-label="切换月份">
           <button type="button" className="cal-nav-btn" aria-label="上个月" onClick={() => changeMonth(-1)}>
@@ -328,10 +328,10 @@ export function CalendarView() {
                   ) : null}
                 </span>
 
-                <span className="cal-cell-body flex min-h-0 flex-1 flex-col items-center justify-center py-0.5 pb-1.5 sm:pb-2.5" data-zone="body">
+                <span className="cal-cell-body flex min-h-0 flex-1 flex-col items-center justify-center" data-zone="body">
                   {shownIcons.length > 0 ? (
-                    <span className="flex shrink-0 flex-col items-center gap-0.5">
-                      <span className="inline-flex items-center justify-center gap-0.5">
+                    <span className="cal-cell-content">
+                      <span className="cal-cell-icon-row">
                         {shownIcons.map((name) => (
                           <DesignIcon key={name} name={name} className="size-5 sm:size-6" />
                         ))}
@@ -340,12 +340,12 @@ export function CalendarView() {
                       {cellLabel ? <span className="cal-cell-label">{cellLabel}</span> : null}
                     </span>
                   ) : unloggedStreak ? (
-                    <span className="inline-flex shrink-0 flex-col items-center gap-0.5" title="坚持区间，尚未细记">
-                      <DesignIcon name="rest" className="size-5 opacity-60 sm:size-6" />
+                    <span className="cal-cell-content" title="坚持区间，尚未细记">
+                      <UnloggedIcon className="size-5 opacity-60 sm:size-6" />
                       <span className="cal-cell-label is-unlogged">未记</span>
                     </span>
                   ) : count > 0 ? (
-                    <span className="flex shrink-0 flex-col items-center gap-0.5">
+                    <span className="cal-cell-content">
                       <DesignIcon name="sport" className="size-5 sm:size-6" />
                       {cellLabel ? <span className="cal-cell-label">{cellLabel}</span> : null}
                     </span>

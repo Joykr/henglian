@@ -14,7 +14,8 @@ import { EXPERIENCE_LABEL, FREQUENCY_LABEL, GOAL_LABEL, MODE_LABEL, STORAGE_NOTI
 import { formatLocalDate } from "@/lib/dates";
 import { resolveMode } from "@/lib/mode";
 import { parseBackup, stateToBackup, type ParseResult } from "@/lib/transfer";
-import type { BackupFile } from "@/lib/types";
+import { SKINS, SKIN_ORDER } from "@/lib/skins";
+import type { BackupFile, Skin } from "@/lib/types";
 
 export function DataView() {
   const { user, signOut } = useAuth();
@@ -131,6 +132,49 @@ export function DataView() {
           <Preference label="早睡" value={settings.sleepTarget || "未设"} />
           <Preference label="起点" value={formatPrefStart(settings.trainingStartedOn)} digit />
         </dl>
+      </section>
+
+      <section className="soft-card rounded-3xl px-5 py-4 sm:px-6" aria-labelledby="mine-skin-title">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 id="mine-skin-title" className="font-heading text-[15px] font-semibold tracking-tight">外观主题</h2>
+          <p className="text-[11px] text-muted-foreground/80">随时切换，数据不受影响</p>
+        </div>
+        <div className="mine-skin-grid mt-3.5" role="radiogroup" aria-label="外观主题">
+          {SKIN_ORDER.map((skinId: Skin) => {
+            const option = SKINS[skinId];
+            const active = settings.skin === skinId;
+            return (
+              <label
+                key={skinId}
+                data-active={active ? "true" : "false"}
+                className="mine-skin-option"
+              >
+                <input
+                  className="sr-only"
+                  type="radio"
+                  name="skin"
+                  value={skinId}
+                  checked={active}
+                  onChange={() => dispatch({ type: "patch-settings", skin: skinId })}
+                />
+                <span className="mine-skin-avatar">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={option.avatar} alt="" aria-hidden="true" />
+                </span>
+                <span className="mine-skin-text">
+                  <span className="mine-skin-name">{option.label}</span>
+                  <span className="mine-skin-sub">{option.subtitle}</span>
+                </span>
+                <span className="mine-skin-swatches" aria-hidden="true">
+                  <i style={{ background: option.ink }} />
+                  <i style={{ background: option.accent }} />
+                  <i style={{ background: option.soft }} />
+                </span>
+                <span className="mine-skin-check" aria-hidden="true">✓</span>
+              </label>
+            );
+          })}
+        </div>
       </section>
 
       <BodyMetricsPanel />

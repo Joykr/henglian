@@ -1,118 +1,243 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { AssistantChat } from "@/components/assistant-chat";
-import { AssistantMascot, MASCOT_MOOD_LABEL } from "@/components/assistant-mascot";
+import { MascotAvatar } from "@/components/assistant-mascot";
 import { useAssistant } from "@/components/assistant-provider";
-import { CloseIcon, ExpandIcon, NewChatIcon } from "@/components/pictograms";
+import {
+  canShowTip,
+  pickTip,
+  TIP_COLLAPSE_MS,
+  TIP_DELAY_MS,
+  TIP_VISIBLE_MS,
+  type SceneTip,
+} from "@/lib/assistant-tips";
+
+const SEEN_KEY_PREFIX = "henglian_assistant_tip_seen_v1_";
+const MUTED_KEY = "henglian_assistant_tip_muted_v1";
+
+type Phase = "hidden" | "open" | "closing";
+
+function readStorage(key: string, scope: "session" | "local"): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return (scope === "session" ? window.sessionStorage : window.localStorage).getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string, scope: "session" | "local") {
+  if (typeof window === "undefined") return;
+  try {
+    (scope === "session" ? window.sessionStorage : window.localStorage).setItem(key, value);
+  } catch {
+    // 忽略隐私模式下的存储异常
+  }
+}
+
+function TipText({ tip }: { tip: SceneTip }) {
+  if (!tip.highlight || !tip.text.includes(tip.highlight)) {
+    return <>{tip.text}</>;
+  }
+  const [before, after] = tip.text.split(tip.highlight);
+  const accentClass = tip.accent === "amber" ? "assistant-orb-tip-amber" : "assistant-orb-tip-sage";
+  return (
+    <>
+      {before}
+      <span className={accentClass}>{tip.highlight}</span>
+      {after}
+    </>
+  );
+}
 
 export function AssistantFloat() {
   const pathname = usePathname();
   const router = useRouter();
-  const {
-    messages,
-    streaming,
-    mascotMood,
-    widgetOpen,
-    setWidgetOpen,
-    resetConversation,
-  } = useAssistant();
+  const { sceneFocus, streaming } = useAssistant();
 
   const hidden = pathname === "/login" || pathname.startsWith("/assistant");
+  const [phase, setPhase] = useState<Phase>("hidden");
+  const [tip, setTip] = useState<SceneTip | null>(null);
+  const [muted, setMuted] = useState(false);
+  const [docked, setDocked] = useState(false);
+
+  const sceneFocusRef = useRef(sceneFocus);
+  sceneFocusRef.current = sceneFocus;
+  const openTimerRef = useRef<number | null>(null);
+  const collapseTimerRef = useRef<number | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+  const scrollTimerRef = useRef<number | null>(null);
+  const pressTimerRef = useRef<number | null>(null);
+  const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressClickRef = useRef(false);
+
+  const clearTimers = useCallback(() => {
+    for (const ref of [openTimerRef, collapseTimerRef, closeTimerRef]) {
+      if (ref.current !== null) {
+        window.clearTimeout(ref.current);
+        ref.current = null;
+      }
+    }
+  }, []);
+
+  // 恢复本会话静音状态；页面切换时重新排程气泡。
+  useEffect(() => {
+    setMuted(readStorage(MUTED_KEY, "session") === "1");
+  }, []);
 
   useEffect(() => {
-    if (!widgetOpen || hidden) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setWidgetOpen(false);
+    clearTimers();
+    setPhase("hidden");
+    setTip(null);
+    if (hidden) return;
+
+    if (readStorage(MUTED_KEY, "session") === "1") {
+      setMuted(true);
+      return;
+    }
+
+    openTimerRef.current = window.setTimeout(() => {
+      const seenKey = `${SEEN_KEY_PREFIX}${pathname}`;
+      const seenRaw = readStorage(seenKey, "local");
+      const seenAt = seenRaw === null ? Number.NaN : Number(seenRaw);
+      if (!canShowTip(seenRaw === null ? null : seenAt, Date.now())) return;
+
+      const nextTip = pickTip(pathname, sceneFocusRef.current, new Date());
+      writeStorage(seenKey, String(Date.now()), "local");
+      setTip(nextTip);
+      setPhase("open");
+
+      collapseTimerRef.current = window.setTimeout(() => {
+        setPhase("closing");
+        closeTimerRef.current = window.setTimeout(() => setPhase("hidden"), TIP_COLLAPSE_MS);
+      }, TIP_VISIBLE_MS);
+    }, TIP_DELAY_MS);
+
+    return clearTimers;
+  }, [clearTimers, hidden, pathname]);
+
+  // 向下滚动时贴边半隐藏，停住后恢复。
+  useEffect(() => {
+    if (hidden) return;
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      if (currentY > lastY + 2) {
+        setDocked(true);
+        if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+        scrollTimerRef.current = window.setTimeout(() => setDocked(false), 700);
+      }
+      lastY = currentY;
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [hidden, setWidgetOpen, widgetOpen]);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+    };
+  }, [hidden]);
+
+  useEffect(() => () => {
+    clearTimers();
+    if (pressTimerRef.current !== null) window.clearTimeout(pressTimerRef.current);
+  }, [clearTimers]);
+
+  const silence = useCallback(() => {
+    writeStorage(MUTED_KEY, "1", "session");
+    setMuted(true);
+    suppressClickRef.current = true;
+    clearTimers();
+    setPhase((current) => (current === "hidden" ? "hidden" : "closing"));
+    closeTimerRef.current = window.setTimeout(() => setPhase("hidden"), TIP_COLLAPSE_MS);
+  }, [clearTimers]);
+
+  function handleBubblePointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    pointerStartRef.current = { x: event.clientX, y: event.clientY };
+    suppressClickRef.current = false;
+    if (pressTimerRef.current !== null) window.clearTimeout(pressTimerRef.current);
+    pressTimerRef.current = window.setTimeout(() => {
+      pressTimerRef.current = null;
+      silence();
+    }, 550);
+  }
+
+  function handleBubblePointerMove(event: React.PointerEvent<HTMLButtonElement>) {
+    const start = pointerStartRef.current;
+    if (!start || pressTimerRef.current === null) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (dx < -42 && Math.abs(dy) < 36) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+      silence();
+    }
+  }
+
+  function handleBubblePointerUp() {
+    pointerStartRef.current = null;
+    if (pressTimerRef.current !== null) {
+      window.clearTimeout(pressTimerRef.current);
+      pressTimerRef.current = null;
+    }
+  }
+
+  function handleBubbleClick() {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      return;
+    }
+    if (!tip) return;
+    clearTimers();
+    setPhase("hidden");
+    router.push(`/assistant?ask=${encodeURIComponent(tip.prompt)}`);
+  }
 
   if (hidden) return null;
 
-  if (!widgetOpen) {
-    return (
+  return (
+    <div
+      className={`assistant-orb fixed bottom-24 right-4 z-40 flex items-center gap-2 lg:bottom-7 lg:right-7 ${docked ? "assistant-orb-docked" : ""}`}
+      data-docked={docked ? "true" : "false"}
+    >
+      {phase !== "hidden" && tip ? (
+        <button
+          type="button"
+          data-testid="assistant-tip-bubble"
+          aria-label={`小衡提示：${tip.text}，点击向衡练助手提问`}
+          title="点击提问 · 长按或左滑可静音"
+          onClick={handleBubbleClick}
+          onPointerDown={handleBubblePointerDown}
+          onPointerMove={handleBubblePointerMove}
+          onPointerUp={handleBubblePointerUp}
+          onPointerCancel={handleBubblePointerUp}
+          className={`assistant-orb-bubble max-w-[min(18rem,calc(100vw-6rem))] rounded-2xl px-3 py-2 text-left text-[12.5px] font-medium leading-snug ${phase === "closing" ? "assistant-orb-bubble-closing" : ""}`}
+        >
+          <span className="block truncate whitespace-nowrap">
+            <TipText tip={tip} />
+          </span>
+        </button>
+      ) : null}
+
       <button
         type="button"
-        data-testid="assistant-float-trigger"
-        aria-label="打开衡练助手"
-        title="打开衡练助手"
-        onClick={() => setWidgetOpen(true)}
-        className="assistant-float-trigger fixed right-4 bottom-24 z-40 inline-flex h-11 items-center gap-2 rounded-full pl-2 pr-4 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 lg:right-7 lg:bottom-7"
+        data-testid="assistant-orb-trigger"
+        aria-label={muted ? "小衡提示已静音，点击进入衡练助手" : "进入衡练助手自由对话"}
+        title={muted ? "提示已静音 · 点击进入衡练助手" : "进入衡练助手"}
+        onClick={() => {
+          clearTimers();
+          setPhase("hidden");
+          router.push("/assistant");
+        }}
+        className="assistant-orb-avatar relative flex size-12 shrink-0 items-center justify-center rounded-full"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-background/95 p-0.5 shadow-sm">
-          <AssistantMascot mood={mascotMood} size={26} />
-        </span>
-        <span>衡练助手</span>
-        {streaming ? (
+        <MascotAvatar active={streaming} className="size-11" />
+        {muted ? (
           <span
             aria-hidden="true"
-            className="size-2 animate-pulse rounded-full bg-[oklch(0.86_0.17_145)]"
+            className="absolute -right-0.5 -top-0.5 size-3 rounded-full border border-primary/40 bg-background"
           />
         ) : null}
       </button>
-    );
-  }
-
-  return (
-    <aside
-      data-testid="assistant-float-panel"
-      aria-label="衡练助手浮框"
-      className="assistant-float-panel fixed right-4 bottom-24 z-50 flex h-[min(72dvh,36rem)] w-[min(calc(100vw-2rem),24rem)] flex-col overflow-hidden rounded-3xl animate-in fade-in-0 zoom-in-95 duration-150 lg:right-7 lg:bottom-7"
-    >
-      <header className="flex shrink-0 items-center justify-between gap-2 border-b border-foreground/[0.06] px-4 py-2.5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-primary/10">
-            <AssistantMascot mood={mascotMood} size={32} />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold leading-tight text-foreground">衡练助手</p>
-            <p className="truncate text-[10.5px] leading-tight text-muted-foreground">
-              {MASCOT_MOOD_LABEL[mascotMood]}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-0.5">
-          {messages.length > 0 ? (
-            <button
-              type="button"
-              aria-label="新对话"
-              title="新对话"
-              disabled={streaming}
-              onClick={resetConversation}
-              className="inline-flex size-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-40"
-            >
-              <NewChatIcon className="size-4" />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            aria-label="全屏打开衡练助手"
-            title="全屏打开"
-            onClick={() => {
-              setWidgetOpen(false);
-              router.push("/assistant");
-            }}
-            className="inline-flex size-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <ExpandIcon className="size-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="收起衡练助手浮框"
-            title="收起"
-            onClick={() => setWidgetOpen(false)}
-            className="inline-flex size-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            <CloseIcon className="size-4" />
-          </button>
-        </div>
-      </header>
-
-      <AssistantChat variant="floating" />
-    </aside>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ import {
 import { useAuth } from "@/components/auth-provider";
 import { type MascotMood } from "@/components/assistant-mascot";
 import { useStore } from "@/components/store";
+import type { SessionFocus } from "@/lib/programs";
 import {
   buildTrainingContextPrompt,
   COZE_STORE_AGENT_URL,
@@ -47,6 +48,9 @@ interface AssistantContextValue {
   useTrainingContext: boolean;
   widgetOpen: boolean;
   mascotMood: MascotMood;
+  /** 今日页当前选中的训练部位，供悬浮球按场景匹配提示语。 */
+  sceneFocus: SessionFocus | null;
+  setSceneFocus: (focus: SessionFocus | null) => void;
   setWidgetOpen: (open: boolean) => void;
   setInputActive: (active: boolean) => void;
   setUseTrainingContext: (value: boolean) => void;
@@ -121,6 +125,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   const [storeUrl, setStoreUrl] = useState(COZE_STORE_AGENT_URL);
   const [localToken, setLocalTokenState] = useState("");
   const [widgetOpen, setWidgetOpen] = useState(false);
+  const [sceneFocus, setSceneFocus] = useState<SessionFocus | null>(null);
   const [inputActive, setInputActiveState] = useState(false);
   const [justFinished, setJustFinished] = useState(false);
 
@@ -478,6 +483,8 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       useTrainingContext,
       widgetOpen,
       mascotMood,
+      sceneFocus,
+      setSceneFocus,
       setWidgetOpen,
       setInputActive,
       setUseTrainingContext,
@@ -501,6 +508,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
       messages,
       resetConversation,
       retryLast,
+      sceneFocus,
       sendMessage,
       serverConfigured,
       setInputActive,

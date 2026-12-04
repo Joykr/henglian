@@ -8,6 +8,8 @@ export type Goal = "muscle" | "shape" | "cut";
 export type Experience = "new" | "some" | "regular";
 export type Frequency = 3 | 4 | 5;
 export type Theme = "light" | "dark";
+/** 外观主题：绿豆芽（深墨绿 + 鼠尾草绿）/ 粉小猪（可可棕 + 豆沙粉）。 */
+export type Skin = "sprout" | "piggy";
 export type Category = "chest" | "back" | "shoulders" | "arms" | "legs" | "core";
 export type Equipment = "bodyweight" | "dumbbell";
 export type DayType = "push" | "pull" | "legs" | "core" | "recovery" | "custom";
@@ -32,6 +34,8 @@ export interface Settings {
   experience: Experience;
   frequency: Frequency;
   theme: Theme;
+  /** 外观主题；旧备份缺少时按绿豆芽处理。 */
+  skin: Skin;
   dayOverrides: Record<string, Mode>;
   weekOverrides: Record<string, Mode>;
   weekFocus: WeekFocusMap;

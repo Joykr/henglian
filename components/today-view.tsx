@@ -2,7 +2,8 @@
 
 import { AssistantMascot } from "@/components/assistant-mascot";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useAssistant } from "@/components/assistant-provider";
 import { bodyMetricAsOf, DEFAULT_PLAN_WEIGHT_KG, estimatePlanKcal, formatKcal } from "@/lib/calories";
 import { MODE_LABEL } from "@/lib/copy";
 import { formatLocalDate, isoWeekKey, parseLocalDate, weekdayMon1 } from "@/lib/dates";
@@ -30,6 +31,7 @@ import type { DayPlan } from "@/lib/programs";
 export function TodayView() {
   const router = useRouter();
   const { state, dispatch } = useStore();
+  const { setSceneFocus } = useAssistant();
   const today = new Date();
   const resolved = resolveMode(state.settings, today);
   const week = recommendedWeek(state.settings, today);
@@ -92,6 +94,11 @@ export function TodayView() {
     return null;
   })();
   const exercises = arranged ?? shown?.exercises ?? [];
+  const reportSceneFocus = useCallback((value: SessionFocus | null) => setSceneFocus(value), [setSceneFocus]);
+  useEffect(() => {
+    reportSceneFocus(shownFocus);
+  }, [reportSceneFocus, shownFocus]);
+  useEffect(() => () => reportSceneFocus(null), [reportSceneFocus]);
   const customExercises = state.customExercises ?? [];
   const planWeightKg = bodyMetricAsOf(state.bodyMetrics ?? [], selected.date)?.weightKg ?? DEFAULT_PLAN_WEIGHT_KG;
   const planKcal = useMemo(

@@ -9,7 +9,7 @@ import { buildSampleSessions } from "@/lib/sample";
 import { patchSet, pauseSession, replaceActiveExercise, resumeSession, toCompleted, validateCompletedEdit, type SetPatch } from "@/lib/session";
 import { templateToDraft, validateDraft } from "@/lib/templates";
 import { backupToState } from "@/lib/transfer";
-import type { ActiveSession, AppState, BackupFile, CompletedSession, Exercise, ExercisePreference, ExercisePreferenceMap, Experience, Frequency, Goal, HealthRange, Mode, SleepCheckIn, Template, WeekFocusChoice, WeekFocusMap } from "@/lib/types";
+import type { ActiveSession, AppState, BackupFile, CompletedSession, Exercise, ExercisePreference, ExercisePreferenceMap, Experience, Frequency, Goal, HealthRange, Mode, Skin, SleepCheckIn, Template, WeekFocusChoice, WeekFocusMap } from "@/lib/types";
 
 const WEEK_FOCUS_CHOICES = new Set<WeekFocusChoice>(["chest", "back", "shoulders", "glutes", "legs", "arms", "core", "conditioning", "rest"]);
 const PREF_RANGES: Record<Exclude<keyof ExercisePreference, "weightKg">, [number, number]> = {
@@ -43,7 +43,7 @@ export type Action =
   | { type: "set-day-mode"; mode: Mode; today: string }
   | { type: "set-week-mode"; mode: Mode; today: string }
   | { type: "clear-temporary"; today: string }
-  | { type: "patch-settings"; goal?: Goal; experience?: Experience; frequency?: Frequency; theme?: "light" | "dark"; setupDismissed?: boolean; sleepTarget?: string; trainingStartedOn?: string; heightCm?: number }
+  | { type: "patch-settings"; goal?: Goal; experience?: Experience; frequency?: Frequency; theme?: "light" | "dark"; skin?: Skin; setupDismissed?: boolean; sleepTarget?: string; trainingStartedOn?: string; heightCm?: number }
   | { type: "save-body-metric"; input: BodyMetricInput; today: string }
   | { type: "delete-body-metric"; id: string }
   | { type: "set-week-focus"; weekKey: string; weekday: number; focus: WeekFocusChoice | null }
@@ -86,6 +86,7 @@ export function initialState(nowIso = "1970-01-01T00:00:00.000Z"): AppState {
       experience: "some",
       frequency: 3,
       theme: "light",
+      skin: "sprout",
       dayOverrides: {},
       weekOverrides: {},
       weekFocus: {},
@@ -131,6 +132,7 @@ export function reduce(state: AppState, action: Action, nowIso: string): AppStat
           experience: action.experience ?? state.settings.experience,
           frequency: action.frequency ?? state.settings.frequency,
           theme: action.theme ?? state.settings.theme,
+          skin: action.skin ?? state.settings.skin,
           setupDismissed: action.setupDismissed ?? state.settings.setupDismissed,
           sleepTarget: action.sleepTarget ?? state.settings.sleepTarget,
           trainingStartedOn: action.trainingStartedOn ?? state.settings.trainingStartedOn,

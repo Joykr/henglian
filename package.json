@@ -20,16 +20,24 @@
     "productName": "衡练",
     "files": [
       "electron/**/*",
-      "out/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/**/*"
     ],
     "directories": {
+      "buildResources": "build",
       "output": "dist"
     },
     "mac": {
       "category": "public.app-category.healthcare-fitness",
+      "icon": "build/icon.png",
+      "identity": null,
       "target": [
-        "dmg"
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
       ]
     }
   },
@@ -57,6 +65,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "jsdom": "^31.0.1",

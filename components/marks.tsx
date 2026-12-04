@@ -1,23 +1,18 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useStore } from "@/components/store";
 import type { BodyPart } from "@/lib/body-part";
 import type { Mode } from "@/lib/types";
+import { iconPath, unloggedIcon } from "@/lib/skins";
 import { ExerciseGlyph } from "@/components/exercise-glyphs";
 
-const DESIGN_ICON_SRC: Record<string, string> = {
-  chest: "/design-icons/chest.png",
-  back: "/design-icons/back.png",
-  shoulders: "/design-icons/shoulders.png",
-  glutes: "/design-icons/glutes.png",
-  legs: "/design-icons/legs.png",
-  arms: "/design-icons/arms.png",
-  core: "/design-icons/core.png",
-  conditioning: "/design-icons/conditioning.png",
-  sport: "/design-icons/sport.png",
-  rest: "/design-icons/rest.png",
-  future: "/design-icons/future.png",
-  home: "/design-icons/home.png",
-  travel: "/design-icons/travel.png",
-};
+const DESIGN_ICON_NAMES = [
+  "chest", "back", "shoulders", "glutes", "legs", "arms", "core", "conditioning",
+  "sport", "rest", "future", "home", "travel",
+] as const;
+type DesignIconName = (typeof DESIGN_ICON_NAMES)[number];
+const DESIGN_ICON_SET = new Set<string>(DESIGN_ICON_NAMES);
 
 /** 设计稿小人图标统一出口：未选中保留原色，选中保留配色并加轻投影，弱化态降饱和。 */
 function PngIcon({
@@ -31,7 +26,9 @@ function PngIcon({
   selected?: boolean;
   muted?: boolean;
 }) {
-  const src = DESIGN_ICON_SRC[name] ?? DESIGN_ICON_SRC.sport;
+  const { state } = useStore();
+  const iconName = DESIGN_ICON_SET.has(name) ? name : "sport";
+  const src = iconPath(iconName, state.settings.skin);
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -47,6 +44,15 @@ function PngIcon({
 /** 用户设计的小人图标。选中态不再反白，深色模式下按主题调整可读性。 */
 export function DesignIcon({ name, selected = false, className = "size-8" }: { name: string; selected?: boolean; className?: string }) {
   return <PngIcon name={name} selected={selected} className={className} />;
+}
+
+/** 月历「未记」占位：按主题切对应的虚线问号形象。 */
+export function UnloggedIcon({ className = "size-6" }: { className?: string }) {
+  const { state } = useStore();
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={unloggedIcon(state.settings.skin)} alt="" aria-hidden="true" className={`shrink-0 object-contain ${className}`} />
+  );
 }
 
 /** 部位入口。空心轮廓线，线宽和圆端统一，不铺肤色，也不是医学图谱。 */

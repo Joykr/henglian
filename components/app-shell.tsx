@@ -54,9 +54,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [isLogin, pathname, ready, router]);
 
   useEffect(() => {
-    if (isLogin) return;
     document.documentElement.classList.toggle("dark", state.settings.theme === "dark");
-  }, [isLogin, state.settings.theme]);
+    document.documentElement.dataset.skin = state.settings.skin;
+  }, [state.settings.skin, state.settings.theme]);
   const active = state.active;
   const elapsed = active ? elapsedMs(active.segments, Date.now(), active.status) : 0;
 
@@ -121,18 +121,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={`relative flex flex-col items-center gap-0.5 rounded-2xl py-1.5 text-[11px] transition-all duration-200 ${current ? "text-primary" : "text-muted-foreground"}`}
             >
               {item.href === "/" ? (
-                <span className={`flex size-9 items-center justify-center rounded-2xl transition-all duration-200 ${current ? "bg-primary text-primary-foreground shadow-[0_5px_14px_-6px_var(--primary)]" : "bg-primary/10 text-primary"}`}>
+                <span data-active={current ? "true" : "false"} className={`bottom-nav-icon flex size-9 items-center justify-center rounded-2xl transition-all duration-200 ${current ? "bg-primary text-primary-foreground shadow-[0_5px_14px_-6px_var(--primary)]" : "bg-primary/10 text-primary"}`}>
                   <Icon aria-hidden="true" className="size-[18px]" />
                 </span>
               ) : (
                 <>
-                  <span className={`flex size-9 items-center justify-center rounded-2xl transition-colors ${current ? "bg-primary/10" : ""}`}>
+                  <span data-active={current ? "true" : "false"} className={`bottom-nav-icon flex size-9 items-center justify-center rounded-2xl transition-colors ${current ? "bg-primary/10" : ""}`}>
                     <Icon aria-hidden="true" className={`size-[19px] ${current ? "" : "opacity-80"}`} />
                   </span>
                 </>
               )}
               <span className={current ? "font-medium" : ""}>{item.mobileLabel ?? item.label}</span>
-              {current ? <span aria-hidden="true" className="absolute bottom-0 size-1 rounded-full bg-[oklch(0.86_0.17_145)]" /> : null}
+              {current ? <span aria-hidden="true" className="bottom-nav-dot absolute bottom-0 size-1 rounded-full bg-[oklch(0.86_0.17_145)]" /> : null}
             </Link>
           );
         })}

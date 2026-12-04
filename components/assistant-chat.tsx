@@ -144,8 +144,22 @@ export function AssistantChat({ variant }: { variant: "page" | "floating" }) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const pokeTimerRef = useRef<number | null>(null);
+  const autoPromptSentRef = useRef(false);
 
   const isFloating = variant === "floating";
+
+  // 从悬浮球气泡跳转过来时，把提示转成快捷提问自动发送一次。
+  useEffect(() => {
+    if (variant !== "page" || autoPromptSentRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const ask = params.get("ask")?.trim();
+    if (!ask) return;
+    autoPromptSentRef.current = true;
+    params.delete("ask");
+    const rest = params.toString();
+    window.history.replaceState(null, "", rest ? `/assistant?${rest}` : "/assistant");
+    void sendMessage(ask);
+  }, [sendMessage, variant]);
 
   useEffect(() => {
     setInputActive(focused || input.trim().length > 0);
@@ -247,7 +261,7 @@ export function AssistantChat({ variant }: { variant: "page" | "floating" }) {
                     key={prompt}
                     type="button"
                     onClick={() => void handleSend(prompt)}
-                    className="rounded-2xl border border-foreground/8 bg-background/70 px-3 py-2.5 text-left text-[12.5px] leading-snug text-foreground/85 transition-colors hover:border-primary/35 hover:bg-primary/[0.05] active:scale-[0.99]"
+                    className="assistant-quick-prompt rounded-2xl border border-foreground/8 bg-background/70 px-3 py-2.5 text-left text-[12.5px] leading-snug text-foreground/85 transition-colors hover:border-primary/35 hover:bg-primary/[0.05] active:scale-[0.99]"
                   >
                     {prompt}
                   </button>
@@ -264,7 +278,7 @@ export function AssistantChat({ variant }: { variant: "page" | "floating" }) {
             if (isUser) {
               return (
                 <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[84%] rounded-2xl rounded-tr-md bg-primary px-3.5 py-2.5 text-[13.5px] leading-relaxed text-primary-foreground shadow-[0_6px_16px_-10px_var(--primary)]">
+                  <div className="assistant-bubble-user max-w-[84%] rounded-2xl rounded-tr-md bg-primary px-3.5 py-2.5 text-[13.5px] leading-relaxed text-primary-foreground shadow-[0_6px_16px_-10px_var(--primary)]">
                     <p className="whitespace-pre-wrap">{msg.content}</p>
                   </div>
                 </div>
@@ -338,7 +352,7 @@ export function AssistantChat({ variant }: { variant: "page" | "floating" }) {
                 key={item}
                 type="button"
                 onClick={() => void handleSend(item)}
-                className="rounded-full border border-primary/25 bg-primary/[0.06] px-3 py-1 text-[11.5px] text-primary transition-colors hover:bg-primary/12"
+                className="assistant-followup rounded-full border border-primary/25 bg-primary/[0.06] px-3 py-1 text-[11.5px] text-primary transition-colors hover:bg-primary/12"
               >
                 {item}
               </button>

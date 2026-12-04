@@ -142,6 +142,169 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* 粉小猪主题：按设计稿色板配置，莓果粉做强调、奶霜白做底、可可棕做深色胶囊 */
+:root[data-skin="piggy"]:not(.dark) {
+  --background: #fdf8f8;
+  --foreground: #4a353b;
+  --card: #ffffff;
+  --card-foreground: #4a353b;
+  --popover: #ffffff;
+  --popover-foreground: #4a353b;
+  --primary: #e87a90;
+  --primary-foreground: #ffffff;
+  --secondary: #f9eef0;
+  --secondary-foreground: #4a353b;
+  --muted: #f9eef0;
+  --muted-foreground: #8c7279;
+  --accent: #fce4e8;
+  --accent-foreground: #4a353b;
+  --ring: #e87a90;
+  --border: #f2dce0;
+  --input: #f2dce0;
+  --color-home: #4a353b;
+  --color-travel: #4a353b;
+  --range-period: #e87a90;
+  --range-acne: #f2b880;
+  --cal-heat-1: #f9eef0;
+  --cal-heat-2: #f7c6d0;
+  --cal-heat-3: #e87a90;
+  --cal-heat-4: #e87a90;
+  --cal-cream: #ffffff;
+  --cal-unlogged: #f9eef0;
+  --cal-sage-line: color-mix(in oklch, #e87a90 38%, transparent);
+}
+:root[data-skin="piggy"].dark {
+  --primary: #e87a90;
+  --primary-foreground: #ffffff;
+  --ring: #e87a90;
+  --secondary: color-mix(in oklch, var(--card) 84%, #5c3d46 16%);
+  --muted: color-mix(in oklch, var(--card) 84%, #5c3d46 16%);
+  --accent: color-mix(in oklch, var(--card) 80%, #e87a90 20%);
+  --range-period: #e87a90;
+  --range-acne: #f2b880;
+  --cal-heat-1: color-mix(in oklch, var(--card) 88%, #f9eef0);
+  --cal-heat-2: color-mix(in oklch, var(--card) 72%, #f7c6d0);
+  --cal-heat-3: color-mix(in oklch, var(--card) 52%, #e87a90);
+  --cal-heat-4: color-mix(in oklch, var(--card) 40%, #e87a90);
+  --cal-cream: color-mix(in oklch, var(--card) 94%, #fdf8f8);
+  --cal-unlogged: color-mix(in oklch, var(--card) 82%, var(--foreground) 12%);
+  --cal-sage-line: color-mix(in oklch, #e87a90 55%, transparent);
+}
+:root[data-skin="piggy"] body {
+  background-image: none;
+}
+:root[data-skin="piggy"].dark body {
+  background-image: radial-gradient(ellipse at top, oklch(0.22 0.015 70), transparent 58%);
+}
+/* 粉主题下悬浮球气泡重点词 */
+:root[data-skin="piggy"] .assistant-orb-tip-sage {
+  color: #e87a90;
+}
+:root[data-skin="piggy"] .assistant-orb-tip-amber {
+  color: #c95b72;
+}
+
+/* ===== 粉小猪主题：跨页面细节适配（浅色模式） ===== */
+/* 今日：居家/出差分段控制器 */
+:root[data-skin="piggy"]:not(.dark) .mode-switch {
+  background: #f9eef0;
+  box-shadow: inset 0 1px 3px rgba(74, 53, 59, 0.06), inset 0 -1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-skin="piggy"]:not(.dark) .mode-switch-thumb {
+  background: #ffffff;
+}
+:root[data-skin="piggy"]:not(.dark) .mode-switch-option[data-active="true"],
+:root[data-skin="piggy"]:not(.dark) .mode-switch-option[data-item="travel"][data-active="true"] {
+  color: #4a353b;
+}
+
+/* 今日：已打卡胶囊 —— 浆果可可棕底 + 浅粉图标 */
+:root[data-skin="piggy"] .medal-checkin {
+  background: #5c3d46;
+  color: #ffffff;
+  box-shadow: 0 6px 18px -8px rgba(92, 61, 70, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+:root[data-skin="piggy"] .medal-checkin svg {
+  color: #ffb5c2;
+}
+
+/* 今日：8 大部位卡片 */
+:root[data-skin="piggy"]:not(.dark) .focus-chip {
+  background: #ffffff;
+  box-shadow: 0 2px 10px -5px rgba(74, 53, 59, 0.16), inset 0 0 0 1px #f2dce0;
+}
+:root[data-skin="piggy"]:not(.dark) .focus-chip[data-active="true"] {
+  background: #fce4e8;
+  color: #4a353b;
+  box-shadow: inset 0 0 0 1.5px #e87a90, 0 6px 18px -8px rgba(232, 122, 144, 0.5);
+}
+:root[data-skin="piggy"]:not(.dark) .focus-chip[data-active="true"]::after {
+  background: #e87a90;
+  box-shadow: 0 0 6px rgba(232, 122, 144, 0.8);
+}
+
+/* 今日：本周日历条 */
+:root[data-skin="piggy"]:not(.dark) .week-day[data-status="trained"] {
+  color: #4a353b;
+  background: #f9eef0;
+}
+:root[data-skin="piggy"]:not(.dark) .week-day[data-selected="true"] {
+  color: #e87a90;
+  background: #fce4e8;
+  box-shadow: inset 0 0 0 1.5px #e87a90, 0 8px 18px -12px rgba(232, 122, 144, 0.6);
+}
+:root[data-skin="piggy"]:not(.dark) .week-day[data-selected="true"]::after {
+  background: #e87a90;
+}
+
+/* 底部导航：激活圆形底托莓果粉 + 白图标 */
+:root[data-skin="piggy"] .bottom-nav-icon[data-active="true"] {
+  background: #e87a90 !important;
+  color: #ffffff !important;
+  box-shadow: 0 5px 14px -6px #e87a90;
+}
+:root[data-skin="piggy"] .bottom-nav-icon[data-active="false"] {
+  color: #8c7279;
+}
+:root[data-skin="piggy"] .bottom-nav-dot {
+  background: #e87a90;
+}
+
+/* 助手：聊天气泡与快捷指令 */
+:root[data-skin="piggy"]:not(.dark) .assistant-bubble-ai {
+  background: #ffffff;
+  border-color: #f2dce0;
+}
+:root[data-skin="piggy"]:not(.dark) .assistant-bubble-user {
+  background: #fce4e8;
+  color: #4a353b;
+}
+:root[data-skin="piggy"]:not(.dark) .assistant-quick-prompt,
+:root[data-skin="piggy"]:not(.dark) .assistant-followup {
+  background: #f9eef0;
+  color: #e87a90;
+  border-color: transparent;
+}
+
+/* 动作库：筛选分类与肌群标签 */
+:root[data-skin="piggy"]:not(.dark) .lib-part-chip[data-current="false"] {
+  background: #f9eef0;
+  color: #8c7279;
+  box-shadow: inset 0 0 0 1px #f2dce0;
+}
+:root[data-skin="piggy"]:not(.dark) .lib-equip-chip {
+  background: #f9eef0;
+  color: #8c7279;
+}
+:root[data-skin="piggy"]:not(.dark) .lib-equip-chip[data-current="true"] {
+  background: #e87a90;
+  color: #ffffff;
+}
+:root[data-skin="piggy"]:not(.dark) .lib-muscle-tag {
+  background: #fce4e8;
+  color: #c95b72;
+}
+
 /* 统一细滚动条：轨道透明，滑块用前景色低透明度，避免弹窗/面板出现突兀的白色宽条 */
 @layer base {
   * {
@@ -575,21 +738,52 @@
 
 /* 三段式固定底槽：文字与彩色底边之间保留安全间距，避免压边 */
 .cal-cell-body {
-  overflow: visible;
-  padding-bottom: 10px;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 0 4px;
 }
 @media (min-width: 640px) {
-  .cal-cell-body { padding-bottom: 12px; }
+  .cal-cell-body { padding-bottom: 6px; }
+}
+/* 图标 + 标签撑满格子；内容本身不参与纵向压缩，避免矮屏时文字被压成一条线 */
+.cal-cell-content {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.125rem;
+}
+.cal-cell-icon-row {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+}
+.cal-cell-content > img,
+.cal-cell-icon-row > img {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
 }
 .cal-cell-label {
   display: block;
+  width: 100%;
   max-width: 100%;
+  flex: 0 0 auto;
   overflow: hidden;
+  text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.2;
   letter-spacing: 0.02em;
   color: color-mix(in oklch, var(--foreground) 78%, transparent);
 }
@@ -604,7 +798,9 @@
   color: color-mix(in oklch, var(--foreground) 50%, transparent);
 }
 @media (min-width: 640px) {
-  .cal-cell-label { font-size: 11px; }
+  .cal-cell-content > img,
+  .cal-cell-icon-row > img { width: 22px; height: 22px; }
+  .cal-cell-label { font-size: 10px; }
 }
 
 .recovery-swatch {
@@ -1434,6 +1630,110 @@
   pointer-events: none;
 }
 
+/* 我的 · 外观主题切换 */
+.mine-skin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.mine-skin-option {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid color-mix(in oklch, var(--foreground) 9%, transparent);
+  border-radius: 1.05rem;
+  background: color-mix(in oklch, var(--card) 90%, var(--muted));
+  cursor: pointer;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.mine-skin-option:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in oklch, var(--primary) 32%, transparent);
+}
+.mine-skin-option[data-active="true"] {
+  border-color: color-mix(in oklch, var(--primary) 62%, transparent);
+  background: color-mix(in oklch, var(--primary) 7%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--primary) 20%, transparent),
+    0 6px 18px -12px color-mix(in oklch, var(--primary) 45%, transparent);
+}
+.mine-skin-option:focus-within {
+  outline: 2px solid color-mix(in oklch, var(--primary) 60%, transparent);
+  outline-offset: 2px;
+}
+.mine-skin-avatar {
+  display: flex;
+  width: 2.6rem;
+  height: 2.6rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklch, var(--foreground) 8%, transparent);
+  border-radius: 0.85rem;
+  background: color-mix(in oklch, var(--card) 92%, var(--secondary));
+}
+.mine-skin-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.mine-skin-text {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.mine-skin-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--foreground);
+}
+.mine-skin-sub {
+  overflow: hidden;
+  font-size: 0.62rem;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mine-skin-swatches {
+  display: flex;
+  flex: none;
+  gap: 0.16rem;
+}
+.mine-skin-swatches i {
+  width: 0.42rem;
+  height: 0.42rem;
+  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+  border-radius: 999px;
+}
+.mine-skin-check {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.3rem;
+  display: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+.mine-skin-option[data-active="true"] .mine-skin-check {
+  display: flex;
+}
+@media (max-width: 380px) {
+  .mine-skin-swatches { display: none; }
+}
+
 .mine-pref-rail {
   position: relative;
   display: grid;
@@ -1596,6 +1896,84 @@
 .assistant-bubble-ai {
   background: color-mix(in oklch, var(--muted) 42%, var(--card));
   border: 1px solid color-mix(in oklch, var(--foreground) 6%, transparent);
+}
+
+/* 小衡悬浮球 + 定时气泡提示 */
+.assistant-orb {
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.assistant-orb[data-docked="true"] {
+  transform: translateX(calc(50% + 0.25rem));
+}
+.assistant-orb[data-docked="true"] .assistant-orb-avatar {
+  opacity: 0.7;
+}
+.assistant-orb[data-docked="true"] .assistant-orb-bubble {
+  opacity: 0;
+  pointer-events: none;
+}
+.assistant-orb-avatar {
+  border: 2px solid var(--primary);
+  background: color-mix(in oklch, var(--card) 88%, var(--primary) 12%);
+  box-shadow:
+    0 10px 22px -10px color-mix(in oklch, var(--foreground) 38%, transparent),
+    0 3px 8px -3px color-mix(in oklch, var(--primary) 30%, transparent);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.assistant-orb-avatar:hover {
+  transform: translateY(-2px);
+}
+.assistant-orb-avatar:active {
+  transform: scale(0.95);
+}
+.assistant-orb-bubble {
+  background: #faf9f5;
+  border: 1px solid color-mix(in oklch, var(--primary) 55%, transparent);
+  color: var(--primary);
+  box-shadow: 0 10px 24px -12px color-mix(in oklch, var(--foreground) 35%, transparent);
+  animation: assistant-orb-tip-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+.assistant-orb-bubble-closing {
+  animation: assistant-orb-tip-out 200ms ease-in both;
+}
+.assistant-orb-tip-sage {
+  color: #6f9e79;
+  font-weight: 600;
+}
+.assistant-orb-tip-amber {
+  color: #c8873f;
+  font-weight: 600;
+}
+.dark .assistant-orb-bubble {
+  background: color-mix(in oklch, var(--card) 92%, var(--primary) 8%);
+}
+@keyframes assistant-orb-tip-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+@keyframes assistant-orb-tip-out {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(10px) scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistant-orb-bubble,
+  .assistant-orb-bubble-closing {
+    animation-duration: 1ms;
+  }
 }
 
 @keyframes assistant-pulse {

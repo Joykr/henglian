@@ -12,6 +12,13 @@ if (!env.NODE_EXTRA_CA_CERTS && fs.existsSync("/etc/ssl/cert.pem")) {
   env.NODE_EXTRA_CA_CERTS = "/etc/ssl/cert.pem";
 }
 
+// electron-builder / @electron/get 每次打包都会重新下载 SHASUMS256.txt 做校验，
+// 默认从 GitHub Release 拉取，国内网络下经常卡住直到 10 分钟超时。
+// 默认切到可达的 Electron 镜像（仍允许通过环境变量覆盖）。
+if (!env.ELECTRON_MIRROR && !env.npm_config_electron_mirror && !env.NPM_CONFIG_ELECTRON_MIRROR) {
+  env.ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/";
+}
+
 const pack = spawn("npx", ["electron-builder", "--mac", "dmg"], {
   stdio: "inherit",
   shell: true,

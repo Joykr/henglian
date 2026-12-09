@@ -29,12 +29,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    void supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      setSession(data.session);
-      rememberUser(data.session?.user);
-      setReady(true);
-    });
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!mounted) return;
+        setSession(data.session);
+        rememberUser(data.session?.user);
+        setReady(true);
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setSession(null);
+        setReady(true);
+      });
 
     const {
       data: { subscription },

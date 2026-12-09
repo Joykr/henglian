@@ -18,6 +18,7 @@ import { addHistoryExercise, createActiveSession, elapsedMs, lastPerformance, la
 import { filterExercises } from "@/lib/body-part";
 import { RECOVERY_KEY, loadState, saveState } from "@/lib/storage";
 import { addExerciseToDraft, draftToTemplate, emptyDraft, moveDraftExercise, removeDraftExercise, reorderDraftExercise, validateDraft, type TemplateDraft } from "@/lib/templates";
+import { SKINS, SKIN_ORDER, iconPath, isSkin, unloggedIcon } from "@/lib/skins";
 import { parseBackup, stateToBackup } from "@/lib/transfer";
 import { DEFAULT_DUMBBELL_KG, type Experience, type Goal, type Mode, type Settings } from "@/lib/types";
 
@@ -693,6 +694,31 @@ describe("早睡打卡", () => {
     if (!old.ok) return;
     expect(old.backup.checkins).toEqual([]);
     expect(old.backup.settings.sleepTarget).toBe("23:00");
+  });
+});
+
+describe("外观主题", () => {
+  it("三套主题都有展示信息与图标资源", () => {
+    expect(SKIN_ORDER).toEqual(["sprout", "piggy", "obsidian"]);
+    for (const skin of SKIN_ORDER) {
+      expect(SKINS[skin].label).toBeTruthy();
+      expect(existsSync(`public${iconPath("chest", skin)}`)).toBe(true);
+      expect(existsSync(`public${unloggedIcon(skin)}`)).toBe(true);
+    }
+    expect(isSkin("obsidian")).toBe(true);
+    expect(isSkin("unknown")).toBe(false);
+  });
+
+  it("备份中的曜石黑设置会被保留", () => {
+    const now = "2026-11-24T00:00:00.000Z";
+    const raw = JSON.stringify(stateToBackup(
+      { ...initialState(), updatedAt: now, settings: settings({ skin: "obsidian" }) },
+      now,
+    ));
+    const parsed = parseBackup(raw);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.backup.settings.skin).toBe("obsidian");
   });
 });
 

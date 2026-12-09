@@ -39,12 +39,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setReady(false);
     skipNextSave.current = true;
 
-    void loadCloudState().then((loaded) => {
-      if (cancelled) return;
-      setState(loaded.state);
-      setWarning(loaded.warning);
-      setReady(true);
-    });
+    void loadCloudState()
+      .then((loaded) => {
+        if (cancelled) return;
+        setState(loaded.state);
+        setWarning(loaded.warning);
+        setReady(true);
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        const message = error instanceof Error ? error.message : "网络请求失败";
+        setState(initialState());
+        setWarning(`读取云端数据失败：${message}`);
+        setReady(true);
+      });
 
     return () => {
       cancelled = true;

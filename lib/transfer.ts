@@ -137,7 +137,7 @@ function readSettings(value: unknown, errors: string[], custom: readonly Exercis
     experience: value.experience,
     frequency,
     theme: value.theme === "dark" ? "dark" : "light",
-    skin: value.skin === "piggy" ? "piggy" : "sprout",
+    skin: value.skin === "piggy" || value.skin === "obsidian" ? value.skin : "sprout",
     setupDismissed: value.setupDismissed,
     sleepTarget: parseClock(String(value.sleepTarget ?? "")) !== null ? (value.sleepTarget as string) : DEFAULT_SLEEP_TARGET,
     trainingStartedOn: readTrainingStartedOn(value.trainingStartedOn),

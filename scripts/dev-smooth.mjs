@@ -87,7 +87,7 @@ async function main() {
   }
 
   const nextBin = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
-  const child = spawn(process.execPath, [nextBin, "dev", "-H", "::", "-p", String(PORT)], {
+  const child = spawn(process.execPath, [nextBin, "dev", "-p", String(PORT)], {
     cwd: ROOT,
     env,
     stdio: "inherit",

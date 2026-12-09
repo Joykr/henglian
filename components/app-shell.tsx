@@ -11,6 +11,7 @@ import { STORAGE_NOTICE } from "@/lib/copy";
 import { elapsedMs } from "@/lib/session";
 import { formatClock } from "@/lib/format";
 import { HelpDialog } from "@/components/help-dialog";
+import { useAuth } from "@/components/auth-provider";
 import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
 
@@ -26,8 +27,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const isLogin = pathname === "/login";
+  const { ready: authReady, user } = useAuth();
   const { ready, warning, syncing, state } = useStore();
   const [helpOpen, setHelpOpen] = useState(false);
+
+  // 中间件只检查本地 cookie，若客户端校验会话已失效则主动跳回登录页，避免卡在空白加载态。
+  useEffect(() => {
+    if (!isLogin && authReady && !user) {
+      router.replace("/login");
+    }
+  }, [authReady, isLogin, router, user]);
   // 点击后先高亮目标 tab，不等路由响应，避免切换时的“卡住没反应”。
   const [optimisticPath, setOptimisticPath] = useState(pathname);
   useEffect(() => setOptimisticPath(pathname), [pathname]);
@@ -54,7 +63,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [isLogin, pathname, ready, router]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", state.settings.theme === "dark");
+    const isDark = state.settings.theme === "dark" || state.settings.skin === "obsidian";
+    document.documentElement.classList.toggle("dark", isDark);
     document.documentElement.dataset.skin = state.settings.skin;
   }, [state.settings.skin, state.settings.theme]);
   const active = state.active;

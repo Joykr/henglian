@@ -8,8 +8,8 @@ export type Goal = "muscle" | "shape" | "cut";
 export type Experience = "new" | "some" | "regular";
 export type Frequency = 3 | 4 | 5;
 export type Theme = "light" | "dark";
-/** 外观主题：绿豆芽（深墨绿 + 鼠尾草绿）/ 粉小猪（可可棕 + 豆沙粉）。 */
-export type Skin = "sprout" | "piggy";
+/** 外观主题：绿豆芽（深墨绿 + 鼠尾草绿）/ 粉小猪（可可棕 + 豆沙粉）/ 曜石黑（黑金 + 钛金灰）。 */
+export type Skin = "sprout" | "piggy" | "obsidian";
 export type Category = "chest" | "back" | "shoulders" | "arms" | "legs" | "core";
 export type Equipment = "bodyweight" | "dumbbell";
 export type DayType = "push" | "pull" | "legs" | "core" | "recovery" | "custom";

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f6e6bc"/>
+      <stop offset="52%" stop-color="#dfc07d"/>
+      <stop offset="100%" stop-color="#a88547"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#d8dce3"/>
+      <stop offset="100%" stop-color="#8b919c"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-45 32 32)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Center bar -->
+    <line x1="22.5" y1="32" x2="41.5" y2="32" stroke="url(#gold)" stroke-width="3.2"/>
+    <line x1="27" y1="32" x2="37" y2="32" stroke="url(#silver)" stroke-width="1.4" opacity="0.85"/>
+    <!-- Left plates -->
+    <rect x="14.5" y="19" width="7" height="26" rx="3" stroke="url(#gold)" stroke-width="2.6" fill="url(#gold)" fill-opacity="0.1"/>
+    <rect x="8.5" y="23.5" width="5.2" height="17" rx="2.4" stroke="url(#silver)" stroke-width="2.2"/>
+    <line x1="5.5" y1="32" x2="8.5" y2="32" stroke="url(#gold)" stroke-width="2.6"/>
+    <!-- Right plates -->
+    <rect x="42.5" y="19" width="7" height="26" rx="3" stroke="url(#gold)" stroke-width="2.6" fill="url(#gold)" fill-opacity="0.1"/>
+    <rect x="50.3" y="23.5" width="5.2" height="17" rx="2.4" stroke="url(#silver)" stroke-width="2.2"/>
+    <line x1="55.5" y1="32" x2="58.5" y2="32" stroke="url(#gold)" stroke-width="2.6"/>
+  </g>
+</svg>

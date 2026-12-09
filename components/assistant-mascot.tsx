@@ -45,6 +45,25 @@ export function AssistantMascot({
   const bodyGradId = `mascot-body-${uid}`;
   const clipBodyId = `mascot-clip-${uid}`;
 
+  // 曜石黑主题：黑金 AI 健身伙伴形象，保留尺寸与动画容器约定。
+  if (state.settings.skin === "obsidian") {
+    const src = mood === "cheer" || mood === "talking"
+      ? "/design-icons/obsidian/mascot-cheer.png"
+      : "/design-icons/obsidian/mascot-idle.png";
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        width={size}
+        height={size}
+        className={`shrink-0 select-none object-contain ${animated ? "mascot-float" : ""} ${className}`}
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+
   // 粉小猪主题下用场景插画替换豆芽 SVG，保留尺寸与动画容器约定。
   if (state.settings.skin === "piggy") {
     const src = mood === "cheer" || mood === "talking"
@@ -588,6 +607,18 @@ export function MascotAvatar({
   const uid = useId().replace(/:/g, "");
   const bodyGradId = `avatar-body-${uid}`;
   const clipBodyId = `avatar-clip-${uid}`;
+
+  if (state.settings.skin === "obsidian") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={active ? "/design-icons/obsidian/avatar-2.png" : "/design-icons/obsidian/avatar-1.png"}
+        alt=""
+        aria-hidden="true"
+        className={`block size-full select-none object-contain ${className}`}
+      />
+    );
+  }
 
   if (state.settings.skin === "piggy") {
     return (

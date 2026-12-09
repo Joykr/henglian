@@ -305,6 +305,447 @@
   color: #c95b72;
 }
 
+/* ===== 曜石黑主题：深曜石底 + 亮香槟金 + 高对比象牙白/钛银字，明暗模式共用高可读深色观感 ===== */
+:root[data-skin="obsidian"],
+:root[data-skin="obsidian"].dark {
+  --background: #0b0c0f;
+  --foreground: #f6f4ee;
+  --card: #16181d;
+  --card-foreground: #f6f4ee;
+  --popover: #1c1e24;
+  --popover-foreground: #f6f4ee;
+  --primary: #dfc07d;
+  --primary-foreground: #111215;
+  --secondary: #24272f;
+  --secondary-foreground: #ebe8e0;
+  --muted: #1e2027;
+  --muted-foreground: #b8b4ac;
+  --accent: #2c281f;
+  --accent-foreground: #f7e4b6;
+  --destructive: #e07668;
+  --border: #343740;
+  --input: #343740;
+  --ring: #dfc07d;
+  --color-home: #dfc07d;
+  --color-travel: #b4bac2;
+  --range-period: #d09ebb;
+  --range-acne: #dfa976;
+  /* 月历时长阶：深青铜 → 暗金 → 锻金 → 亮香槟金 */
+  --cal-heat-1: #242016;
+  --cal-heat-2: #382f1c;
+  --cal-heat-3: #5c4a26;
+  --cal-heat-4: #dfc07d;
+  --cal-cream: #1e1a14;
+  --cal-unlogged: #181b22;
+  --cal-sage-line: rgba(223, 192, 125, 0.34);
+  --chart-1: #dfc07d;
+  --chart-2: #bea165;
+  --chart-3: #947e54;
+  --chart-4: #6a5d43;
+  --chart-5: #433d30;
+  --sidebar: #14161b;
+  --sidebar-foreground: #f6f4ee;
+  --sidebar-primary: #dfc07d;
+  --sidebar-primary-foreground: #111215;
+  --sidebar-accent: #24272f;
+  --sidebar-accent-foreground: #f6f4ee;
+  --sidebar-border: #2f323b;
+  --sidebar-ring: #dfc07d;
+}
+:root[data-skin="obsidian"] body,
+:root[data-skin="obsidian"].dark body {
+  background-image: radial-gradient(ellipse at 78% -10%, rgba(223, 192, 125, 0.14), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgba(223, 192, 125, 0.06), transparent 45%);
+}
+
+/* 曜石黑：保护定制黑金 PNG 图标不被 .dark 通用滤镜压黑或过曝 */
+:root[data-skin="obsidian"] .design-icon[data-selected="false"],
+:root[data-skin="obsidian"] .design-icon[data-selected="true"] {
+  filter: none;
+}
+
+/* 曜石黑：卡片、底栏与浮层层级描边，拉清主次边界 */
+:root[data-skin="obsidian"] .soft-card {
+  background: #16181d;
+  box-shadow:
+    inset 0 1px 0 rgba(223, 192, 125, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 12px 28px -18px rgba(0, 0, 0, 0.72);
+}
+:root[data-skin="obsidian"] .glass-bar {
+  background: rgba(15, 17, 21, 0.9);
+  border-top-color: rgba(223, 192, 125, 0.18);
+}
+
+/* 曜石黑：悬浮球重点词与早睡打卡胶囊 */
+:root[data-skin="obsidian"] .assistant-orb-tip-sage {
+  color: #f5e2b0;
+}
+:root[data-skin="obsidian"] .assistant-orb-tip-amber {
+  color: #dfc07d;
+}
+:root[data-skin="obsidian"] .medal-checkin {
+  background: #1c1e24;
+  color: #f7e6bd;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.6), 0 6px 18px -8px rgba(223, 192, 125, 0.35);
+}
+:root[data-skin="obsidian"] .medal-checkin svg {
+  color: #f5e2b0;
+}
+
+/* 曜石黑：今日顶部模式切换、部位卡与本周日历 */
+:root[data-skin="obsidian"] .mode-switch {
+  background: #1b1d23;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(223, 192, 125, 0.24);
+}
+:root[data-skin="obsidian"] .mode-switch-thumb {
+  background: #2f2c23;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.48);
+}
+:root[data-skin="obsidian"] .mode-switch-option {
+  color: #c6c2b8;
+}
+:root[data-skin="obsidian"] .mode-switch-option[data-active="true"],
+:root[data-skin="obsidian"] .mode-switch-option[data-item="travel"][data-active="true"] {
+  color: #fff2ce;
+}
+:root[data-skin="obsidian"] .focus-chip {
+  background: #1a1c22;
+  color: #e4e0d7;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+:root[data-skin="obsidian"] .focus-chip[data-active="true"] {
+  background: #2d281d;
+  color: #fff3d2;
+  box-shadow: inset 0 0 0 1.5px #dfc07d, 0 6px 18px -10px rgba(223, 192, 125, 0.55);
+}
+:root[data-skin="obsidian"] .focus-chip[data-active="true"]::after {
+  background: #dfc07d;
+  box-shadow: 0 0 6px rgba(223, 192, 125, 0.85);
+}
+:root[data-skin="obsidian"] .week-day {
+  color: #b8b4ac;
+}
+:root[data-skin="obsidian"] .week-day[data-status="trained"] {
+  color: #f3dfa9;
+  background: #22252d;
+}
+:root[data-skin="obsidian"] .week-day[data-today="true"]:not([data-selected="true"]) {
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.38);
+}
+:root[data-skin="obsidian"] .week-day[data-selected="true"] {
+  color: #fff3d2;
+  background: #2d281d;
+  box-shadow: inset 0 0 0 1.5px #dfc07d, 0 8px 18px -12px rgba(223, 192, 125, 0.7);
+}
+:root[data-skin="obsidian"] .week-day[data-selected="true"]::after {
+  background: #dfc07d;
+}
+
+/* 曜石黑：底部导航金色圆底 */
+:root[data-skin="obsidian"] .bottom-nav-icon[data-active="true"] {
+  background: #dfc07d !important;
+  color: #111215 !important;
+  box-shadow: 0 5px 16px -6px rgba(223, 192, 125, 0.78);
+}
+:root[data-skin="obsidian"] .bottom-nav-icon[data-active="false"] {
+  color: #c2beb5;
+}
+:root[data-skin="obsidian"] .bottom-nav-dot {
+  background: #dfc07d;
+}
+
+/* 曜石黑：助手气泡与动作库高对比筛选、标签与操作按钮 */
+:root[data-skin="obsidian"] .assistant-bubble-ai {
+  background: #181a20;
+  color: #f4f1ea;
+  border-color: rgba(223, 192, 125, 0.26);
+}
+:root[data-skin="obsidian"] .assistant-bubble-user {
+  background: #2d281d;
+  color: #fff3d2;
+  border: 1px solid rgba(223, 192, 125, 0.32);
+}
+:root[data-skin="obsidian"] .assistant-quick-prompt,
+:root[data-skin="obsidian"] .assistant-followup {
+  background: #1f222a;
+  color: #f3dfa9;
+  border-color: rgba(223, 192, 125, 0.3);
+}
+:root[data-skin="obsidian"] .lib-filters {
+  background: rgba(22, 24, 29, 0.92);
+  box-shadow:
+    inset 0 0 0 1px rgba(223, 192, 125, 0.16),
+    0 12px 28px -18px rgba(0, 0, 0, 0.78);
+}
+:root[data-skin="obsidian"] .lib-part-chip[data-current="false"] {
+  background: #1e2128;
+  color: #d4d0c7;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+:root[data-skin="obsidian"] .lib-equip {
+  background: #14161b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+:root[data-skin="obsidian"] .lib-equip-chip {
+  background: transparent;
+  color: #c8c4bc;
+}
+:root[data-skin="obsidian"] .lib-equip-chip[data-current="true"] {
+  background: #dfc07d;
+  color: #111215;
+  font-weight: 600;
+}
+:root[data-skin="obsidian"] .lib-thumb {
+  background:
+    linear-gradient(160deg, rgba(223, 192, 125, 0.14), transparent 72%),
+    #1f222a;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.18);
+}
+:root[data-skin="obsidian"] .lib-tag {
+  color: #ebe7de;
+  background: #252831;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+:root[data-skin="obsidian"] .lib-tag-muted {
+  color: #c6c2b8;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.24);
+}
+:root[data-skin="obsidian"] .lib-tag-custom {
+  color: #fff0c4;
+  background: rgba(223, 192, 125, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.35);
+}
+:root[data-skin="obsidian"] .lib-muscle-tag {
+  background: rgba(223, 192, 125, 0.16);
+  color: #f7e4b6;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.3);
+}
+:root[data-skin="obsidian"] .lib-icon-btn {
+  color: #c6c2b8;
+}
+:root[data-skin="obsidian"] .lib-icon-btn:hover,
+:root[data-skin="obsidian"] .lib-icon-btn.is-active {
+  color: #f7e4b6;
+  background: rgba(223, 192, 125, 0.18);
+}
+:root[data-skin="obsidian"] .lib-add-btn {
+  color: #fff0c4;
+  background: rgba(223, 192, 125, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.38);
+}
+:root[data-skin="obsidian"] .lib-add-btn:hover {
+  background: rgba(223, 192, 125, 0.26);
+}
+:root[data-skin="obsidian"] .lib-detail {
+  background: #121419;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+/* 曜石黑：内容区「休息 / 锻炼」双态切换胶囊（覆盖 .dark 默认白绿滑块） */
+:root[data-skin="obsidian"] .day-state-switch {
+  background: #14161b;
+  box-shadow:
+    inset 0 1px 3px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(223, 192, 125, 0.24);
+}
+:root[data-skin="obsidian"] .day-state-switch-thumb {
+  background: linear-gradient(180deg, #322c1f 0%, #262117 100%);
+  box-shadow:
+    0 4px 14px -6px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 1.5px #dfc07d,
+    inset 0 1px 0 rgba(255, 240, 196, 0.25);
+}
+:root[data-skin="obsidian"] .day-state-switch-option {
+  color: #b8b4ac;
+}
+:root[data-skin="obsidian"] .day-state-switch-option[data-active="true"] {
+  color: #fff3d2;
+}
+
+/* 曜石黑：训练数值卡、步进按钮与搜索框 */
+:root[data-skin="obsidian"] .step-card {
+  background: #17191f;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+:root[data-skin="obsidian"] .step-card[data-active="true"] {
+  background: #221f18;
+  box-shadow: inset 0 0 0 1.5px rgba(223, 192, 125, 0.55);
+}
+:root[data-skin="obsidian"] .stepper-btn {
+  background: #23262e;
+  color: #f3dfa9;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.24);
+}
+:root[data-skin="obsidian"] .stepper-btn:hover {
+  background: #2f2a1e;
+}
+:root[data-skin="obsidian"] .pill-input {
+  background: #14161b;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+
+/* 曜石黑：「我的」头像底托与状态徽章（覆盖 .dark 绿豆芽色） */
+:root[data-skin="obsidian"] .mine-avatar {
+  background: #14161b;
+  box-shadow:
+    0 8px 20px -10px rgba(0, 0, 0, 0.65),
+    inset 0 0 0 1px rgba(223, 192, 125, 0.35);
+}
+:root[data-skin="obsidian"] .mine-avatar-badge {
+  background: #dfc07d;
+  color: #111215;
+}
+
+/* 曜石黑：月历顶栏、舞台与全状态格子（去除浅色白色顶线，强化各状态与 4 阶热力可读性） */
+:root[data-skin="obsidian"] .cal-toolbar {
+  background: #15171d;
+  box-shadow:
+    inset 0 0 0 1px rgba(223, 192, 125, 0.18),
+    0 10px 24px -16px rgba(0, 0, 0, 0.72);
+}
+:root[data-skin="obsidian"] .cal-nav-btn {
+  background: #1e2128;
+  color: #ece8df;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+:root[data-skin="obsidian"] .cal-nav-btn:hover {
+  background: #2c271d;
+  color: #fff2ce;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.45);
+}
+:root[data-skin="obsidian"] .cal-today-chip {
+  background: #2a251b;
+  color: #f7e4b6;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.42);
+}
+:root[data-skin="obsidian"] .cal-today-chip:hover {
+  background: #362f21;
+}
+:root[data-skin="obsidian"] .cal-month-stage {
+  background:
+    radial-gradient(ellipse 75% 55% at 12% 8%, rgba(223, 192, 125, 0.09), transparent 58%),
+    radial-gradient(ellipse 65% 50% at 88% 92%, rgba(223, 192, 125, 0.06), transparent 55%),
+    #0f1116;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+:root[data-skin="obsidian"] .cal-weekday {
+  color: #a6a298;
+}
+:root[data-skin="obsidian"] .cal-glass {
+  background: #16181e;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+:root[data-skin="obsidian"] .cal-glass:hover {
+  box-shadow:
+    inset 0 0 0 1px rgba(223, 192, 125, 0.42),
+    0 8px 20px -12px rgba(223, 192, 125, 0.32);
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="before"] {
+  background: #111317;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.045);
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="before"]::after {
+  background: transparent;
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="before"] .cal-daynum {
+  color: #6c707a;
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="future"] {
+  background: #13151a;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="future"] .cal-daynum {
+  color: #848894;
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="active"] {
+  background: #181a20;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.16);
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="active"]::after {
+  background: linear-gradient(160deg, rgba(223, 192, 125, 0.07), transparent 60%);
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="start"] {
+  background: #1d1b16;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.34);
+}
+:root[data-skin="obsidian"] .cal-glass[data-phase="start"]::after {
+  background: linear-gradient(90deg, rgba(223, 192, 125, 0.24), transparent 24%);
+}
+:root[data-skin="obsidian"] .cal-glass[data-kind="unlogged"] {
+  background: #181b22;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+:root[data-skin="obsidian"] .cal-glass[data-kind="unlogged"] .cal-daynum {
+  color: #9da1ad;
+}
+:root[data-skin="obsidian"] .cal-glass[data-kind="unlogged"] .cal-cell-label.is-unlogged {
+  color: #8a8e9a;
+}
+:root[data-skin="obsidian"] .cal-glass[data-kind="recovery"] {
+  background: #1e1a14;
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.34);
+}
+:root[data-skin="obsidian"] .cal-glass[data-kind="recovery"]:hover {
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.58);
+}
+:root[data-skin="obsidian"] .cal-glass[data-kind="recovery"] .cal-daynum:not(.is-today) {
+  color: #efe5ce;
+}
+:root[data-skin="obsidian"] .cal-glass[data-kind="recovery"] .cal-cell-label {
+  color: #dec38a;
+}
+/* 4 阶训练热力：阶梯清晰且文字全部满足高对比 */
+:root[data-skin="obsidian"] .cal-glass[data-heat="1"] {
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.28);
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="2"] {
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.45);
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="3"] {
+  box-shadow: inset 0 0 0 1px rgba(223, 192, 125, 0.68);
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="1"] .cal-daynum:not(.is-today),
+:root[data-skin="obsidian"] .cal-glass[data-heat="2"] .cal-daynum:not(.is-today),
+:root[data-skin="obsidian"] .cal-glass[data-heat="3"] .cal-daynum:not(.is-today) {
+  color: #fff5dc;
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="1"] .cal-cell-label,
+:root[data-skin="obsidian"] .cal-glass[data-heat="2"] .cal-cell-label,
+:root[data-skin="obsidian"] .cal-glass[data-heat="3"] .cal-cell-label {
+  color: #f4e2b4;
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="4"]::before {
+  background: linear-gradient(155deg, #e7ca87 0%, #c6a158 100%);
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="4"] {
+  box-shadow: inset 0 0 0 1px rgba(255, 241, 204, 0.65);
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="4"] .cal-daynum:not(.is-today),
+:root[data-skin="obsidian"] .cal-glass[data-heat="4"] .cal-cell-label,
+:root[data-skin="obsidian"] .cal-glass[data-heat="4"] .cal-cell-extra {
+  color: #111215;
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="4"] .cal-daynum.is-today {
+  background: #111215;
+  color: #f5dfaa;
+}
+:root[data-skin="obsidian"] .cal-glass[data-heat="4"] img {
+  filter: brightness(0.16) contrast(1.4);
+}
+:root[data-skin="obsidian"] .cal-glass[data-today="true"]:not([data-selected="true"]) {
+  box-shadow: inset 0 0 0 1.5px rgba(223, 192, 125, 0.65);
+}
+:root[data-skin="obsidian"] .cal-glass[data-selected="true"] {
+  box-shadow:
+    inset 0 0 0 1.5px #dfc07d,
+    0 0 0 3px rgba(223, 192, 125, 0.22),
+    0 10px 24px -12px rgba(223, 192, 125, 0.45);
+}
+
 /* 统一细滚动条：轨道透明，滑块用前景色低透明度，避免弹窗/面板出现突兀的白色宽条 */
 @layer base {
   * {
@@ -1633,8 +2074,11 @@
 /* 我的 · 外观主题切换 */
 .mine-skin-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6rem;
+}
+@media (max-width: 640px) {
+  .mine-skin-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .mine-skin-option {
   position: relative;

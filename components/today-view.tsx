@@ -45,14 +45,7 @@ export function TodayView() {
   const weekKey = isoWeekKey(today);
   const weekFocus = state.settings.weekFocus?.[weekKey] ?? {};
   const [focus, setFocus] = useState<SessionFocus | "week">("week");
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const initial = recommendedWeek(state.settings, today);
-    const todayKey = formatLocalDate(today);
-    return initial.find((day) => day.isToday && day.kind === "train")?.date
-      ?? initial.find((day) => day.date >= todayKey && day.kind === "train")?.date
-      ?? initial.find((day) => day.kind === "train")?.date
-      ?? todayKey;
-  });
+  const [selectedDate, setSelectedDate] = useState(() => formatLocalDate(today));
   const [arranged, setArranged] = useState<PlannedExercise[] | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [error, setError] = useState<string | undefined>();

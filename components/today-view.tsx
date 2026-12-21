@@ -17,6 +17,7 @@ import { DEFAULT_DUMBBELL_KG, type Exercise, type PlannedExercise, type Settings
 import { createActiveSession, exerciseRecord, lastWeight, validateCompletedEdit } from "@/lib/session";
 import { createId } from "@/lib/format";
 import { HeroCarousel } from "@/components/hero-carousel";
+import { DayStateSwitch } from "@/components/day-state-switch";
 import { ExerciseInfo } from "@/components/exercise-info";
 import { PoseSteps } from "@/components/pose-steps";
 import { useStore } from "@/components/store";
@@ -68,7 +69,7 @@ export function TodayView() {
     ? buildFocusPlan(state.settings, focus === "week" ? parseLocalDate(selected.date) : today, activeFocus)
     : null;
   const dayPlan = !recordedPlan && !activeFocus && focus === "week" && selected.kind === "train" && selected.dayType
-    ? buildWorkout(state.settings, parseLocalDate(selected.date), selected.dayType)
+    ? buildWorkout(state.settings, parseLocalDate(selected.date), selected.dayType, false, selectedOverride ? undefined : selected.label)
     : null;
   const shown = recordedRecoveryOnly ? null : (recordedPlan ?? focusPlan ?? dayPlan);
   const displayTitle = shown ? titleWithoutMode(shown.title) : "恢复日";
@@ -465,37 +466,11 @@ export function TodayView() {
             </div>
             <div className="ml-auto flex shrink-0 items-center gap-1.5">
               {focus === "week" && selectedDaySessions.length === 0 ? (
-                <div
-                  role="group"
-                  aria-label={`周${WEEKDAY_LABELS[selected.weekday - 1]}锻炼或休息`}
-                  data-testid="day-state-switch"
-                  data-state={shown ? "sport" : "rest"}
-                  className="day-state-switch"
-                >
-                  <span aria-hidden="true" className="day-state-switch-thumb" />
-                  <button
-                    type="button"
-                    data-testid="day-state-rest"
-                    aria-pressed={!shown}
-                    data-active={!shown}
-                    className="day-state-switch-option focus-visible:outline-2 focus-visible:outline-offset-2"
-                    onClick={() => switchSelectedDayMode("rest")}
-                  >
-                    <WorkoutRestMascot kind="rest" colored={!shown} className="h-5 w-6" />
-                    <span className="whitespace-nowrap">休息</span>
-                  </button>
-                  <button
-                    type="button"
-                    data-testid="day-state-sport"
-                    aria-pressed={Boolean(shown)}
-                    data-active={Boolean(shown)}
-                    className="day-state-switch-option focus-visible:outline-2 focus-visible:outline-offset-2"
-                    onClick={() => { if (!shown) switchSelectedDayMode("sport"); }}
-                  >
-                    <span className="whitespace-nowrap">锻炼</span>
-                    <WorkoutRestMascot kind="sport" colored={Boolean(shown)} className="h-5 w-6" />
-                  </button>
-                </div>
+                <DayStateSwitch
+                  value={shown ? "sport" : "rest"}
+                  ariaLabel={`周${WEEKDAY_LABELS[selected.weekday - 1]}锻炼或休息`}
+                  onChange={switchSelectedDayMode}
+                />
               ) : null}
               {shown ? (
                 <button

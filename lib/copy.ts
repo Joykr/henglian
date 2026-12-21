@@ -60,7 +60,7 @@ export const FREQUENCY_LABEL: Record<Frequency, string> = {
 
 export const FREQUENCY_DETAIL: Record<Frequency, string> = {
   3: "每周练满 3 天后，其余日子建议恢复。顺序按上次真实训练接续：推、拉、腿，不会因为切换出差或居家而从头开始。",
-  4: "每周 4 天会在推、拉、腿之后继续下一轮。达到 4 天就建议恢复。",
+  4: "每周 4 天：周一背、周二臀腿、周四胸 + 肩、周六臀腿；周三、周五、周日休息恢复。",
   5: "每周 5 天对睡眠要求更高。若关节酸痛超过一天，把目标改回 3 或 4 天。",
 };
 

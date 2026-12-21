@@ -33,11 +33,11 @@ export const SKINS: Record<Skin, SkinOption> = {
   piggy: {
     id: "piggy",
     label: "粉小猪",
-    subtitle: "莓果粉 · 奶霜白",
+    subtitle: "燕麦白 · 炭褐 · 雾玫瑰",
     avatar: "/design-icons/piggy/mascot-cheer.png",
-    ink: "#5c3d46",
-    accent: "#e87a90",
-    soft: "#fdf8f8",
+    ink: "#3b3032",
+    accent: "#c4878f",
+    soft: "#f4f1ee",
   },
   obsidian: {
     id: "obsidian",

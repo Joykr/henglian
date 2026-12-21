@@ -229,13 +229,14 @@ describe("本周部位自定义", () => {
     expect(week[0]).toMatchObject({ kind: "train", dayType: "custom", focus: "chest", label: "练胸" });
     expect(week[1]).toMatchObject({ kind: "rest", dayType: null, focus: null, label: "恢复" });
     expect(week[2]).toMatchObject({ kind: "train", dayType: "custom", focus: "conditioning", label: "全身燃脂" });
-    expect(week[4]).toMatchObject({ focus: null, label: "腿与核心" });
+    expect(week[4]).toMatchObject({ focus: null, label: "恢复" });
+    expect(week[5]).toMatchObject({ focus: null, label: "臀腿" });
     const single = reduce(state, { type: "set-week-focus", weekKey, weekday: 1, focus: null }, "2026-11-24T00:00:05.000Z");
     expect(single.settings.weekFocus[weekKey]?.["1"]).toBeUndefined();
-    expect(recommendedWeek(single.settings, tuesday)[0].label).toBe("推");
+    expect(recommendedWeek(single.settings, tuesday)[0]).toMatchObject({ focus: "back", label: "背" });
     const cleared = reduce(single, { type: "clear-week-focus", weekKey }, "2026-11-24T00:00:06.000Z");
     expect(cleared.settings.weekFocus[weekKey]).toBeUndefined();
-    expect(recommendedWeek(cleared.settings, tuesday).map((day) => day.label)).toEqual(["推", "恢复", "拉", "恢复", "腿与核心", "恢复", "恢复"]);
+    expect(recommendedWeek(cleared.settings, tuesday).map((day) => day.label)).toEqual(["背", "臀腿", "恢复", "胸 + 肩", "恢复", "臀腿", "恢复"]);
   });
 
   it("旧备份没有 weekFocus 时按空对象导入", () => {

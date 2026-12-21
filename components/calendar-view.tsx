@@ -1,53 +1,61 @@
 "use client";
 
 import { AssistantMascot } from "@/components/assistant-mascot";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { AddRecordIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, EditIcon, MoonIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
+import { AddRecordIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, MoonIcon, SaveIcon, TrashIcon } from "@/components/pictograms";
 import { DEFAULT_SLEEP_TARGET, isOnTime } from "@/lib/checkins";
 import { summarizeMonth } from "@/lib/calendar";
-import { DAY_LABEL, MODE_LABEL } from "@/lib/copy";
+import { DAY_LABEL } from "@/lib/copy";
 import { formatLocalDate, parseLocalDate, shiftMonth } from "@/lib/dates";
 import { HEALTH_RANGE_LABEL, MAX_HEALTH_RANGES, generateHealthCycles, healthRangeOnDate, healthRangesOnDate, recoveryDatesOf, validateHealthRange, type HealthCycleBatch, type HealthRange, type HealthRangeKind } from "@/lib/health-ranges";
 import { estimateCompletedSessionKcal, formatKcal } from "@/lib/calories";
 import { createId, formatDuration } from "@/lib/format";
 import { FOCUS_LABEL, FOCUS_ORDER, type SessionFocus } from "@/lib/programs";
 import { durationHeat, focusIconsForSessions, focusShortLabel, focusesFromSession } from "@/lib/session-display";
-import { addHistoryExercise, addHistorySet, clockFromIso, localDateTime, removeHistoryExercise, removeHistorySet, validateCompletedEdit, withSessionClock } from "@/lib/session";
+import { addHistoryExercise, addHistorySet, clockFromIso, localDateTime, removeHistoryExercise, removeHistorySet, validateCompletedEdit } from "@/lib/session";
 import { resolveMode } from "@/lib/mode";
 import type { CompletedSession, DayType, Goal, Mode, SetRecord } from "@/lib/types";
+import { DayStateSwitch } from "@/components/day-state-switch";
 import { ExercisePicker } from "@/components/exercise-picker";
 import { HealthRangeDialog } from "@/components/health-range-dialog";
 import { DesignIcon, ModeIcon, UnloggedIcon } from "@/components/marks";
-import { SessionPhotoEditor, SessionPhotoGallery } from "@/components/session-photos";
+import { SessionPhotoEditor } from "@/components/session-photos";
 import { useStore } from "@/components/store";
 import { Button } from "@/components/ui/button";
 import { removeSessionPhotos } from "@/lib/session-photos";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { Textarea } from "@/components/ui/textarea";
 
 export function CalendarView() {
   const params = useSearchParams();
-  const { state, dispatch } = useStore();
+  const { state, ready, dispatch } = useStore();
   const today = formatLocalDate(new Date());
   const [cursor, setCursor] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selected, setSelected] = useState<string | null>(() => params.get("date") ?? formatLocalDate(new Date()));
-  const [dayOpen, setDayOpen] = useState(() => Boolean(params.get("date")));
+  const [dayOpen, setDayOpen] = useState(false);
   const [editing, setEditing] = useState<CompletedSession | null>(null);
   const [creating, setCreating] = useState<CompletedSession | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
   const [startDraft, setStartDraft] = useState("");
   const [healthOpen, setHealthOpen] = useState(false);
   const [healthKind, setHealthKind] = useState<HealthRangeKind>("period");
   const [healthDraft, setHealthDraft] = useState<HealthRange>(() => blankHealthRange(formatLocalDate(new Date()), "period"));
   const [healthErrors, setHealthErrors] = useState<string[]>([]);
+  const [monthSlideDir, setMonthSlideDir] = useState<"next" | "prev" | null>(null);
+  const [dragOffset, setDragOffset] = useState(0);
+  const handledParamDate = useRef<string | null>(null);
+  const pointerStartRef = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
+  const suppressClickRef = useRef(false);
+  const wheelLockRef = useRef(0);
   const recoveryDates = useMemo(() => recoveryDatesOf(state.sessions), [state.sessions]);
   const cells = useMemo(() => summarizeMonth(state.sessions, cursor.getFullYear(), cursor.getMonth()), [cursor, state.sessions]);
-  const selectedSessions = state.sessions.filter((session) => session.date === selected).sort((a, b) => a.completedAt.localeCompare(b.completedAt));
+  const selectedSessions = useMemo(
+    () => state.sessions.filter((session) => session.date === selected).sort((a, b) => a.completedAt.localeCompare(b.completedAt)),
+    [selected, state.sessions],
+  );
   const trainingStartedOn = state.settings.trainingStartedOn || "";
   const trainingDayCount = useMemo(() => {
     if (!trainingStartedOn || trainingStartedOn > today) return 0;
@@ -57,34 +65,103 @@ export function CalendarView() {
 
   useEffect(() => {
     const date = params.get("date");
-    if (!date) return;
+    if (!date) {
+      handledParamDate.current = null;
+      return;
+    }
+    if (!ready || handledParamDate.current === date) return;
+    handledParamDate.current = date;
+    const daySessions = state.sessions
+      .filter((session) => session.date === date)
+      .sort((a, b) => a.completedAt.localeCompare(b.completedAt));
     setSelected(date);
     setDayOpen(true);
+    setErrors([]);
+    setConfirmDelete(false);
+    if (daySessions.length > 0) {
+      setEditing(structuredClone(daySessions[0]));
+      setCreating(null);
+    } else if (date <= today) {
+      setCreating(blankSession(date, state.settings.goal, resolveMode(state.settings, parseLocalDate(date)).mode));
+      setEditing(null);
+    } else {
+      setCreating(null);
+      setEditing(null);
+    }
     const parsed = parseLocalDate(date);
     setCursor(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
-  }, [params]);
+  }, [params, ready, state.sessions, state.settings, today]);
 
   function openDay(date: string) {
+    discardUnsavedPhotos(creating, editing, state.sessions);
+    const daySessions = state.sessions
+      .filter((session) => session.date === date)
+      .sort((a, b) => a.completedAt.localeCompare(b.completedAt));
     setSelected(date);
     setDayOpen(true);
-    setEditing(null);
-    setCreating(null);
+    setErrors([]);
+    setConfirmDelete(false);
+    if (daySessions.length > 0) {
+      setEditing(structuredClone(daySessions[0]));
+      setCreating(null);
+    } else if (date <= today) {
+      setCreating(blankSession(date, state.settings.goal, resolveMode(state.settings, parseLocalDate(date)).mode));
+      setEditing(null);
+    } else {
+      setCreating(null);
+      setEditing(null);
+    }
   }
 
   function closeDay() {
+    discardUnsavedPhotos(creating, editing, state.sessions);
     setDayOpen(false);
+    setEditing(null);
+    setCreating(null);
+    setErrors([]);
+    setConfirmDelete(false);
   }
 
   const checkinsByDate = new Map(state.checkins.map((item) => [item.date, item]));
   const selectedCheckin = selected ? checkinsByDate.get(selected) : undefined;
+  const selectedHealthMarks = selected ? healthRangesOnDate(selected, state.healthRanges) : [];
 
-  function openCreate(date: string | null) {
-    const target = date && date <= today ? date : today;
-    setSelected(target);
-    setCursor(new Date(parseLocalDate(target).getFullYear(), parseLocalDate(target).getMonth(), 1));
-    setCreating(blankSession(target, state.settings.goal, resolveMode(state.settings, parseLocalDate(target)).mode));
+  function switchToSession(session: CompletedSession) {
+    if (editing?.id === session.id && !creating) return;
+    discardUnsavedPhotos(creating, editing, state.sessions);
+    setCreating(null);
+    setEditing(structuredClone(session));
+    setErrors([]);
+    setConfirmDelete(false);
+  }
+
+  function startNewOnSelected() {
+    if (!selected || selected > today) return;
+    discardUnsavedPhotos(creating, editing, state.sessions);
+    setCreating(blankSession(selected, state.settings.goal, resolveMode(state.settings, parseLocalDate(selected)).mode));
     setEditing(null);
     setErrors([]);
+    setConfirmDelete(false);
+  }
+
+  function deleteCurrentSession() {
+    if (!editing) return;
+    const id = editing.id;
+    const target = state.sessions.find((session) => session.id === id);
+    const paths = target?.photos?.map((photo) => photo.path) ?? [];
+    const remaining = selectedSessions.filter((session) => session.id !== id);
+    dispatch({ type: "delete-session", id });
+    if (paths.length > 0) void removeSessionPhotos(paths);
+    setConfirmDelete(false);
+    setErrors([]);
+    if (remaining.length > 0) {
+      setEditing(structuredClone(remaining[0]));
+      setCreating(null);
+    } else {
+      setEditing(null);
+      setCreating(null);
+      setDayOpen(false);
+    }
   }
 
   function toggleSleep(date: string | null) {
@@ -125,9 +202,9 @@ export function CalendarView() {
 
   function saveHealth() {
     const next: HealthRange = { ...healthDraft, kind: healthKind, note: healthDraft.note.trim() };
-    const errors = validateHealthRange(next, state.healthRanges.filter((item) => item.id !== next.id), recoveryDates);
-    setHealthErrors(errors);
-    if (errors.length > 0) return;
+    const nextErrors = validateHealthRange(next, state.healthRanges.filter((item) => item.id !== next.id), recoveryDates);
+    setHealthErrors(nextErrors);
+    if (nextErrors.length > 0) return;
     dispatch({ type: "save-health-range", range: next });
     setHealthOpen(false);
     setSelected(next.start);
@@ -152,27 +229,76 @@ export function CalendarView() {
   function changeMonth(delta: number) {
     const next = shiftMonth(cursor, delta);
     const key = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
+    setMonthSlideDir(delta > 0 ? "next" : "prev");
     setCursor(next);
-    setEditing(null);
-    setCreating(null);
     setErrors([]);
+    setConfirmDelete(false);
     if (selected && !selected.startsWith(key)) {
+      discardUnsavedPhotos(creating, editing, state.sessions);
+      setEditing(null);
+      setCreating(null);
       setSelected(null);
       setDayOpen(false);
     }
+  }
+
+  function resetPointerSwipe() {
+    pointerStartRef.current = null;
+    setDragOffset(0);
+  }
+
+  function handleGridPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    if (dayOpen || startOpen || healthOpen) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerStartRef.current = { id: event.pointerId, x: event.clientX, y: event.clientY, dragging: false };
+    setDragOffset(0);
+  }
+
+  function handleGridPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    const start = pointerStartRef.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!start.dragging && Math.abs(dx) >= 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+      start.dragging = true;
+    }
+    if (start.dragging) {
+      setDragOffset(Math.max(-42, Math.min(42, dx * 0.45)));
+    }
+  }
+
+  function handleGridPointerUp(event: React.PointerEvent<HTMLDivElement>) {
+    const start = pointerStartRef.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const isSwipe = Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.25;
+    resetPointerSwipe();
+    if (!isSwipe) return;
+    suppressClickRef.current = true;
+    window.setTimeout(() => { suppressClickRef.current = false; }, 0);
+    changeMonth(dx < 0 ? 1 : -1);
+  }
+
+  function handleGridWheel(event: React.WheelEvent<HTMLDivElement>) {
+    if (dayOpen || startOpen || healthOpen) return;
+    if (Math.abs(event.deltaX) < 30 || Math.abs(event.deltaX) <= Math.abs(event.deltaY) * 1.3) return;
+    const now = Date.now();
+    if (now - wheelLockRef.current < 450) return;
+    wheelLockRef.current = now;
+    changeMonth(event.deltaX > 0 ? 1 : -1);
   }
 
   function moveSelection(delta: number) {
     const index = cells.findIndex((cell) => cell.date === (selected ?? today));
     const next = cells[Math.min(cells.length - 1, Math.max(0, (index < 0 ? 0 : index) + delta))];
     if (!next) return;
-    openDay(next.date);
+    setSelected(next.date);
     if (!next.inMonth) setCursor(new Date(parseLocalDate(next.date).getFullYear(), parseLocalDate(next.date).getMonth(), 1));
     requestAnimationFrame(() => document.getElementById(`day-${next.date}`)?.focus());
   }
 
   const draft = creating ?? editing;
-  const draftOpen = Boolean(draft);
   const viewingOtherMonth = cursor.getFullYear() !== new Date().getFullYear() || cursor.getMonth() !== new Date().getMonth();
 
   return (
@@ -198,8 +324,10 @@ export function CalendarView() {
             aria-label="回到今天"
             onClick={() => {
               const stamp = new Date();
-              setCursor(new Date(stamp.getFullYear(), stamp.getMonth(), 1));
-              openDay(formatLocalDate(stamp));
+              const currentStamp = new Date(stamp.getFullYear(), stamp.getMonth(), 1);
+              setMonthSlideDir(currentStamp.getTime() > cursor.getTime() ? "next" : "prev");
+              setCursor(currentStamp);
+              setSelected(formatLocalDate(stamp));
             }}
           >
             回到今天
@@ -254,8 +382,32 @@ export function CalendarView() {
           ))}
         </div>
         <div
+          className="min-h-0 flex-1 overflow-x-hidden touch-pan-y select-none"
+          onPointerDown={handleGridPointerDown}
+          onPointerMove={handleGridPointerMove}
+          onPointerUp={handleGridPointerUp}
+          onPointerCancel={resetPointerSwipe}
+          onPointerLeave={resetPointerSwipe}
+          onWheel={handleGridWheel}
+          onClickCapture={(event) => {
+            if (!suppressClickRef.current) return;
+            event.preventDefault();
+            event.stopPropagation();
+            suppressClickRef.current = false;
+          }}
+        >
+        <div
+          key={`${cursor.getFullYear()}-${cursor.getMonth()}`}
           data-testid="month-grid"
-          className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6 gap-1.5 sm:gap-2"
+          style={{
+            transform: dragOffset ? `translateX(${dragOffset}px)` : undefined,
+            transition: dragOffset ? "none" : "transform 180ms ease-out",
+          }}
+          className={[
+            "grid h-full min-h-0 grid-cols-7 grid-rows-6 gap-1.5 sm:gap-2 motion-reduce:animate-none",
+            monthSlideDir === "next" ? "animate-in fade-in-0 slide-in-from-right-4 duration-200 ease-out" : "",
+            monthSlideDir === "prev" ? "animate-in fade-in-0 slide-in-from-left-4 duration-200 ease-out" : "",
+          ].join(" ")}
           onKeyDown={(event) => {
             const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : event.key === "ArrowUp" ? -7 : event.key === "ArrowDown" ? 7 : 0;
             if (!delta) return;
@@ -266,7 +418,7 @@ export function CalendarView() {
           {cells.map((cell) => {
             const count = cell.sessions.length;
             const trainingSessions = cell.sessions.filter((session) => session.dayType !== "recovery");
-            const recoveryOnly = cell.inMonth && count > 0 && trainingSessions.length === 0;
+            const recoveryOnly = count > 0 && trainingSessions.length === 0;
             const minutes = trainingSessions.reduce((total, session) => total + session.elapsedMs, 0) / 60000;
             const heat = recoveryOnly ? 0 : durationHeat(minutes, trainingSessions.length);
             const isSelected = selected === cell.date && dayOpen;
@@ -291,6 +443,7 @@ export function CalendarView() {
             const unloggedStreak = cell.inMonth && count === 0 && (cellPhase === "active" || cellPhase === "start");
             const periodMark = healthRangeOnDate(cell.date, state.healthRanges, "period");
             const acneMark = healthRangeOnDate(cell.date, state.healthRanges, "acne");
+            const hasAnyRecord = count > 0 || Boolean(checkin) || Boolean(periodMark) || Boolean(acneMark);
             return (
               <button
                 key={cell.date}
@@ -301,7 +454,7 @@ export function CalendarView() {
                 aria-label={`${cell.date}${beforeStart ? "，训练起点之前" : isStartDay ? "，训练起点" : ""}${recoveryOnly ? "，恢复日" : ""}${unloggedStreak ? "，坚持区间尚未细记" : ""}${workoutLabel ? `，训练 ${workoutLabel}` : unloggedStreak || recoveryOnly ? "" : "，无训练"}${minutes > 0 ? `，${formatDuration(minutes * 60000)}` : ""}${checkin ? (sleepOnTime ? "，早睡达标" : "，早睡未达标") : ""}${periodMark ? `，${HEALTH_RANGE_LABEL.period}第 ${periodMark.dayIndex} 天` : ""}${acneMark ? `，${HEALTH_RANGE_LABEL.acne}第 ${acneMark.dayIndex} 天` : ""}`}
                 data-heat={heat || undefined}
                 data-phase={cellPhase}
-                data-kind={unloggedStreak ? "unlogged" : recoveryOnly && !acneMark ? "recovery" : undefined}
+                data-kind={unloggedStreak ? "unlogged" : recoveryOnly ? "recovery" : undefined}
                 data-period={periodMark ? "true" : "false"}
                 data-acne={acneMark ? "true" : "false"}
                 data-selected={isSelected ? "true" : "false"}
@@ -309,9 +462,8 @@ export function CalendarView() {
                 onClick={() => openDay(cell.date)}
                 className={[
                   "cal-glass flex h-full min-h-0 flex-col rounded-[12px] p-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 focus-visible:ring-offset-transparent sm:rounded-[14px] sm:p-2",
-                  !cell.inMonth ? "opacity-35" : "",
-                  beforeStart ? "opacity-45" : "",
-                  !cell.inMonth && !heat && !recoveryOnly ? "bg-transparent shadow-none backdrop-blur-none" : "",
+                  !hasAnyRecord && (!cell.inMonth || beforeStart) ? "opacity-40" : "",
+                  !cell.inMonth && !hasAnyRecord && !heat && !recoveryOnly ? "bg-transparent shadow-none backdrop-blur-none" : "",
                 ].join(" ")}
               >
                 <span className="cal-dayhead flex shrink-0 items-start justify-between gap-0.5" data-zone="head">
@@ -356,6 +508,7 @@ export function CalendarView() {
             );
           })}
         </div>
+        </div>
         <div className="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] text-muted-foreground sm:text-[11px]" aria-label="图例">
           <span className="opacity-70">按时长</span>
           <span className="inline-flex items-center gap-1"><span className="heat-1 inline-block size-2.5 rounded-sm" />短</span>
@@ -370,31 +523,37 @@ export function CalendarView() {
         </div>
       </section>
 
-      <Drawer open={dayOpen && Boolean(selected)} onOpenChange={(open) => { if (!open) closeDay(); }}>
-        <DrawerContent data-testid="day-panel" className="gap-0">
-          <DrawerHeader className="border-b border-foreground/6">
-            <div className="flex flex-wrap items-center gap-2 pr-2">
-              <div className="mr-auto min-w-0">
-                <DrawerTitle className="tabular-nums">{selected}</DrawerTitle>
-                <DrawerDescription>
-                  {selectedSessions.length > 0 ? `${selectedSessions.length} 条训练记录` : "暂无训练记录"}
-                  {selectedCheckin ? " · 已早睡打卡" : ""}
-                  {selected ? healthRangesOnDate(selected, state.healthRanges).map((mark) => ` · ${HEALTH_RANGE_LABEL[mark.range.kind]}第 ${mark.dayIndex} 天`).join("") : ""}
-                </DrawerDescription>
+      <Dialog open={dayOpen && Boolean(selected)} onOpenChange={(open) => { if (!open) closeDay(); }}>
+        <DialogContent data-testid="day-panel" className="max-h-[88vh] overflow-y-auto sm:max-w-lg" showCloseButton>
+          <DialogHeader className="border-b border-foreground/6 pb-3 pr-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <DialogTitle className="flex flex-wrap items-center gap-2 tabular-nums">
+                  <span>{selected}</span>
+                  {selectedCheckin ? (
+                    <span
+                      data-testid="day-sleep"
+                      className="inline-flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 font-sans text-[11px] font-medium text-foreground/80"
+                    >
+                      <MoonIcon className="size-3" />
+                      {isOnTime(selectedCheckin) ? "早睡已打卡" : "早睡未达标"}
+                    </span>
+                  ) : null}
+                </DialogTitle>
+                <DialogDescription className="mt-1">
+                  {selected && selected > today
+                    ? "未来的日子，还不能补记训练。"
+                    : creating
+                      ? (selectedSessions.length > 0 ? "再记一条锻炼或恢复记录" : "直接切换锻炼/恢复并填写，保存后写入云端")
+                      : editing
+                        ? `${editing.isSample ? "示例记录 · " : ""}可直接修改或删除这一天的记录`
+                        : "记录这一天的锻炼或恢复"}
+                </DialogDescription>
               </div>
               <Button
                 type="button"
-                variant="outline"
-                className="h-9"
-                data-testid="add-day-record"
-                disabled={!selected || selected > today}
-                title={selected && selected > today ? "不能给未来的日期补记" : "给这一天补一条训练记录"}
-                onClick={() => openCreate(selected)}
-              ><AddRecordIcon />记一笔</Button>
-              <Button
-                type="button"
                 variant={selectedCheckin ? "secondary" : "outline"}
-                className="h-9"
+                className="h-8 shrink-0 px-2.5 text-xs"
                 data-testid="add-day-sleep"
                 aria-pressed={Boolean(selectedCheckin)}
                 disabled={!selected || selected > today}
@@ -402,109 +561,146 @@ export function CalendarView() {
                 onClick={() => toggleSleep(selected)}
               >{selectedCheckin ? <><CheckIcon />已打卡</> : <><MoonIcon />记早睡</>}</Button>
             </div>
-          </DrawerHeader>
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
-            {selectedCheckin ? (
-              <div data-testid="day-sleep" className="flex flex-wrap items-center gap-2 rounded-xl bg-secondary/70 px-3 py-2.5 text-sm">
-                <MoonIcon className="size-4" />
-                <span className="inline-flex items-center gap-1 font-medium">
-                  {isOnTime(selectedCheckin) ? <><CheckIcon className="size-4 text-primary" />早睡已打卡</> : "早睡未达标"}
-                </span>
-              </div>
-            ) : null}
-            {selected && healthRangesOnDate(selected, state.healthRanges).length > 0 ? (
-              <div className="space-y-2">
-                {healthRangesOnDate(selected, state.healthRanges).map((mark) => (
-                  <div
-                    key={mark.range.id}
-                    data-testid={`day-health-${mark.range.kind}`}
-                    className={`cal-health-card is-${mark.range.kind} rounded-xl px-3 py-2.5`}
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className={`cal-health-dot is-${mark.range.kind}`} aria-hidden="true" />
-                      <span className="text-sm font-medium">
-                        {HEALTH_RANGE_LABEL[mark.range.kind]} · 第 {mark.dayIndex}/{mark.dayCount} 天
-                      </span>
-                      <button
-                        type="button"
-                        className="ml-auto text-xs text-muted-foreground underline underline-offset-2"
-                        onClick={() => openHealth(mark.range.kind, selected, mark.range)}
-                      >编辑</button>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground tabular-nums">
+          </DialogHeader>
+
+          {selectedHealthMarks.length > 0 ? (
+            <div className="space-y-1.5">
+              {selectedHealthMarks.map((mark) => (
+                <div
+                  key={mark.range.id}
+                  data-testid={`day-health-${mark.range.kind}`}
+                  className={`cal-health-card is-${mark.range.kind} rounded-xl px-3 py-2`}
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className={`cal-health-dot is-${mark.range.kind}`} aria-hidden="true" />
+                    <span className="text-xs font-medium">
+                      {HEALTH_RANGE_LABEL[mark.range.kind]} · 第 {mark.dayIndex}/{mark.dayCount} 天
+                    </span>
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
                       {mark.range.start} — {mark.range.end}
-                      {mark.range.note ? ` · ${mark.range.note}` : ""}
-                    </p>
-                    {mark.range.kind === "acne" && selectedSessions.some((session) => session.dayType === "recovery") ? (
-                      <p className="mt-1 text-[11px] text-destructive">这天还记了恢复日，两者互斥；请删掉恢复记录或调整长痘区间。</p>
-                    ) : null}
+                    </span>
+                    <button
+                      type="button"
+                      className="ml-auto text-xs text-muted-foreground underline underline-offset-2"
+                      onClick={() => {
+                        const targetDate = selected;
+                        closeDay();
+                        openHealth(mark.range.kind, targetDate, mark.range);
+                      }}
+                    >编辑</button>
                   </div>
-                ))}
-              </div>
-            ) : null}
-            {selected && selectedSessions.length === 0 ? (
-              <div className="rounded-2xl bg-secondary/50 px-4 py-5 text-center">
-                <AssistantMascot mood="comfort" size={56} className="mx-auto mb-1" />
-                <p className="text-sm font-medium">
-                  {selected > today ? "未来的日子，还不能补记"
-                    : trainingStartedOn && selected < trainingStartedOn ? "还在训练起点之前"
-                      : "这一天还没有明细"}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {selected > today ? "到当天再记，或先回看已练的日子。"
-                    : trainingStartedOn && selected < trainingStartedOn ? `你的训练起点是 ${trainingStartedOn}。起点前不必补空记录。`
-                      : "记得练过但忘了动作？选部位补一条就行；完全想不起来可以先空着。"}
-                </p>
-                {selected <= today && !(trainingStartedOn && selected < trainingStartedOn) ? (
-                  <Button type="button" className="mt-4 h-10" data-testid="empty-day-add" onClick={() => openCreate(selected)}>
-                    <AddRecordIcon />为这一天补记
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            {selectedSessions.map((session) => {
-              const burn = estimateCompletedSessionKcal(session, state.bodyMetrics ?? []);
-              return (
-              <article key={session.id} className="rounded-xl bg-background/80 p-3 ring-1 ring-foreground/8">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-medium">{session.name}</h3>
-                  <span className="text-xs text-muted-foreground">{session.isSample ? "示例" : "已保存"}</span>
+                  {mark.range.kind === "acne" && selectedSessions.some((session) => session.dayType === "recovery") ? (
+                    <p className="mt-1 text-[11px] text-destructive">这天还记了恢复日，两者互斥；请删掉恢复记录或调整长痘区间。</p>
+                  ) : null}
                 </div>
-                {session.dayType === "recovery" ? (
-                  <p className="mt-1 text-xs text-muted-foreground">恢复日 · 无时长与环境</p>
-                ) : (
-                  <p className="mt-1 inline-flex flex-wrap items-center gap-x-1 gap-y-0.5 text-xs text-muted-foreground">
-                    <ModeIcon mode={session.mode} colored className="h-4 w-5.5" />
-                    {MODE_LABEL[session.mode]} · {formatDuration(session.elapsedMs)}
-                    {burn != null ? (
-                      <>
-                        <span className="text-foreground/20">·</span>
-                        约 <span className="font-digit tabular-nums text-foreground/75">{formatKcal(burn)}</span> kcal
-                      </>
-                    ) : null}
-                  </p>
-                )}
-                {session.dayType === "recovery" ? null : session.exercises.length > 0 ? (
-                  <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
-                    {session.exercises.map((exercise) => (
-                      <li key={exercise.instanceId}>{exercise.name} · {exercise.sets.filter((set) => set.done).length}/{exercise.sets.length} 组</li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-xs text-muted-foreground">仅记部位 · {session.name || DAY_LABEL[session.dayType]}</p>
-                )}
-                {session.notes ? <p className="mt-2 text-xs">备注：{session.notes}</p> : null}
-                <SessionPhotoGallery photos={session.photos ?? []} />
-                <div className="mt-3 flex gap-2">
-                  <Button type="button" variant="outline" className="h-8" title="修改这条记录" aria-label={`修改${session.name}记录`} onClick={() => { setCreating(null); setEditing(structuredClone(session)); setErrors([]); }}><EditIcon />修改</Button>
-                  <Button type="button" variant="destructive" className="h-8" title="删除这条记录" onClick={() => setDeleteId(session.id)}><TrashIcon />删除</Button>
+              ))}
+            </div>
+          ) : null}
+
+          {selected && selected > today ? (
+            <div className="rounded-2xl bg-secondary/50 px-4 py-6 text-center">
+              <AssistantMascot mood="comfort" size={56} className="mx-auto mb-1" />
+              <p className="text-sm font-medium">未来的日子，还不能补记</p>
+              <p className="mt-1 text-xs text-muted-foreground">到当天再记，或先回看已练的日子。</p>
+              <Button type="button" variant="outline" className="mt-4 h-9" onClick={closeDay}>关闭</Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {selectedSessions.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="当天记录">
+                  {selectedSessions.map((session) => {
+                    const active = !creating && editing?.id === session.id;
+                    const burn = session.dayType === "recovery" ? null : estimateCompletedSessionKcal(session, state.bodyMetrics ?? []);
+                    const label = session.dayType === "recovery"
+                      ? "恢复日"
+                      : `${session.name || DAY_LABEL[session.dayType]} · ${formatDuration(session.elapsedMs)}`;
+                    return (
+                      <button
+                        key={session.id}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => switchToSession(session)}
+                        className={`inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors ${
+                          active
+                            ? "bg-primary font-medium text-primary-foreground"
+                            : "bg-secondary text-foreground hover:bg-secondary/80"
+                        }`}
+                      >
+                        {session.dayType !== "recovery" ? <ModeIcon mode={session.mode} colored className="h-3.5 w-4.5" /> : null}
+                        <span className="truncate">{label}</span>
+                        {burn != null && active ? (
+                          <span className="font-digit text-[10px] opacity-85">{formatKcal(burn)}kcal</span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                  {selected && selected <= today ? (
+                    <button
+                      type="button"
+                      data-testid="add-day-record"
+                      aria-pressed={Boolean(creating)}
+                      onClick={startNewOnSelected}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs transition-colors ${
+                        creating
+                          ? "bg-primary font-medium text-primary-foreground"
+                          : "border border-dashed border-foreground/20 bg-transparent text-muted-foreground hover:border-primary/50 hover:text-primary"
+                      }`}
+                    >
+                      <AddRecordIcon className="size-3.5" />
+                      再记一笔
+                    </button>
+                  ) : null}
                 </div>
-              </article>
-              );
-            })}
-          </div>
-        </DrawerContent>
-      </Drawer>
+              ) : null}
+
+              {creating && selected && trainingStartedOn && selected < trainingStartedOn ? (
+                <p className="rounded-xl bg-secondary/50 px-3 py-2 text-[11px] text-muted-foreground">
+                  这天在训练起点（{trainingStartedOn}）之前；如果记得练过，也可以直接补记。
+                </p>
+              ) : null}
+
+              {draft ? (
+                <EditForm
+                  key={draft.id}
+                  session={draft}
+                  today={today}
+                  errors={errors}
+                  isNew={Boolean(creating)}
+                  confirmDelete={confirmDelete}
+                  onRequestDelete={() => setConfirmDelete(true)}
+                  onCancelDelete={() => setConfirmDelete(false)}
+                  onConfirmDelete={deleteCurrentSession}
+                  onChange={(next) => {
+                    if (creating) setCreating(next);
+                    else setEditing(next);
+                  }}
+                  onCancel={closeDay}
+                  onSave={() => {
+                    const nextErrors = validateCompletedEdit(draft, today, state.healthRanges);
+                    setErrors(nextErrors);
+                    if (nextErrors.length > 0) return;
+                    if (creating) {
+                      dispatch({ type: "add-completed", session: draft, today });
+                    } else {
+                      const previous = state.sessions.find((session) => session.id === draft.id);
+                      const keep = new Set((draft.photos ?? []).map((photo) => photo.path));
+                      const removed = (previous?.photos ?? []).map((photo) => photo.path).filter((path) => !keep.has(path));
+                      if (removed.length > 0) void removeSessionPhotos(removed);
+                      dispatch({ type: "replace-session", session: draft, today });
+                    }
+                    setSelected(draft.date);
+                    setCursor(new Date(parseLocalDate(draft.date).getFullYear(), parseLocalDate(draft.date).getMonth(), 1));
+                    setCreating(null);
+                    setEditing(null);
+                    setConfirmDelete(false);
+                    setDayOpen(false);
+                  }}
+                />
+              ) : null}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={startOpen} onOpenChange={setStartOpen}>
         <DialogContent className="sm:max-w-md" showCloseButton>
@@ -568,124 +764,123 @@ export function CalendarView() {
         onDelete={deleteHealth}
         onCreateCycles={createHealthCycles}
       />
-
-      <Dialog open={draftOpen} onOpenChange={(open) => { if (!open) { discardUnsavedPhotos(creating, editing, state.sessions); setCreating(null); setEditing(null); setErrors([]); } }}>
-        <DialogContent className="max-h-[88vh] overflow-y-auto sm:max-w-lg" showCloseButton>
-          <DialogHeader>
-            <DialogTitle>{creating ? "补记训练" : "修改记录"}</DialogTitle>
-            <DialogDescription>{creating ? "记不清动作时，选一个锻炼部位即可；想细记时再展开动作和组数。" : "改完后会写回云端，同一天的其他记录不受影响。"}</DialogDescription>
-          </DialogHeader>
-          {draft ? (
-            <EditForm
-              session={draft}
-              today={today}
-              errors={errors}
-              isNew={Boolean(creating)}
-              onChange={(next) => { if (creating) setCreating(next); else setEditing(next); }}
-              onCancel={() => { discardUnsavedPhotos(creating, editing, state.sessions); setCreating(null); setEditing(null); setErrors([]); }}
-              onSave={() => {
-                const nextErrors = validateCompletedEdit(draft, today, state.healthRanges);
-                setErrors(nextErrors);
-                if (nextErrors.length > 0) return;
-                if (creating) {
-                  dispatch({ type: "add-completed", session: draft, today });
-                } else {
-                  const previous = state.sessions.find((session) => session.id === draft.id);
-                  const keep = new Set((draft.photos ?? []).map((photo) => photo.path));
-                  const removed = (previous?.photos ?? []).map((photo) => photo.path).filter((path) => !keep.has(path));
-                  if (removed.length > 0) void removeSessionPhotos(removed);
-                  dispatch({ type: "replace-session", session: draft, today });
-                }
-                setSelected(draft.date);
-                setCursor(new Date(parseLocalDate(draft.date).getFullYear(), parseLocalDate(draft.date).getMonth(), 1));
-                setCreating(null);
-                setEditing(null);
-              }}
-            />
-          ) : null}
-        </DialogContent>
-      </Dialog>
-
-      <AlertDialog open={Boolean(deleteId)} onOpenChange={(open) => { if (!open) setDeleteId(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>删除这条训练记录？</AlertDialogTitle>
-            <AlertDialogDescription>只删除这一条。同一天的其他记录会留下。</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => {
-              if (!deleteId) return;
-              const target = state.sessions.find((session) => session.id === deleteId);
-              const paths = target?.photos?.map((photo) => photo.path) ?? [];
-              dispatch({ type: "delete-session", id: deleteId });
-              if (paths.length > 0) void removeSessionPhotos(paths);
-              setDeleteId(null);
-              setEditing(null);
-            }}>确认删除</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </div>
   );
 }
 
-function EditForm({ session, today, errors, isNew = false, onChange, onCancel, onSave }: { session: CompletedSession; today: string; errors: string[]; isNew?: boolean; onChange: (session: CompletedSession) => void; onCancel: () => void; onSave: () => void }) {
+function EditForm({
+  session,
+  today,
+  errors,
+  isNew = false,
+  confirmDelete = false,
+  onRequestDelete,
+  onCancelDelete,
+  onConfirmDelete,
+  onChange,
+  onCancel,
+  onSave,
+}: {
+  session: CompletedSession;
+  today: string;
+  errors: string[];
+  isNew?: boolean;
+  confirmDelete?: boolean;
+  onRequestDelete: () => void;
+  onCancelDelete: () => void;
+  onConfirmDelete: () => void;
+  onChange: (session: CompletedSession) => void;
+  onCancel: () => void;
+  onSave: () => void;
+}) {
   const { state } = useStore();
   const customExercises = state.customExercises ?? [];
   const [addError, setAddError] = useState("");
   const [detailOpen, setDetailOpen] = useState(() => !isNew || session.exercises.length > 0);
+  const prevSportRef = useRef<CompletedSession | null>(null);
   const minutes = Math.max(0, Math.round(session.elapsedMs / 60000));
   const activeFocuses = focusesFromSession(session);
   const recoverySelected = session.dayType === "recovery" && activeFocuses.length === 0;
 
+  function switchState(nextState: "rest" | "sport") {
+    if (nextState === "rest") {
+      if (!recoverySelected) prevSportRef.current = session;
+      const noon = localDateTime(session.date, "12:00")?.toISOString();
+      onChange({
+        ...session,
+        dayType: "recovery",
+        name: "恢复活动",
+        exercises: [],
+        elapsedMs: 0,
+        startedAt: noon ?? session.startedAt,
+        completedAt: noon ?? session.completedAt,
+      });
+      return;
+    }
+    const saved = prevSportRef.current;
+    if (saved) {
+      onChange(withSessionDate({
+        ...saved,
+        notes: session.notes,
+        photos: session.photos,
+      }, session.date));
+      return;
+    }
+    const start = localDateTime(session.date, "09:00")?.toISOString() ?? session.startedAt;
+    const restoredMinutes = Math.max(1, Math.round(session.elapsedMs / 60_000)) || 30;
+    onChange(withDurationMinutes({
+      ...session,
+      dayType: "custom",
+      name: "",
+      startedAt: start,
+    }, String(restoredMinutes)));
+  }
+
   return (
     <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); onSave(); }}>
-      <div>
-        <p className="text-xs font-medium text-foreground">锻炼部位</p>
-        <p className="mt-0.5 text-[11px] text-muted-foreground">
-          {recoverySelected ? "恢复日只记休息，不用填时长、环境和动作。" : "可多选；记不清动作时只选部位也能保存。"}
-        </p>
-        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="锻炼部位">
-          {FOCUS_ORDER.map((focus) => {
-            const selected = activeFocuses.includes(focus);
-            return (
-              <button
-                key={focus}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => onChange(toggleFocus({ ...session, dayType: session.dayType === "recovery" ? "custom" : session.dayType }, focus))}
-                className={`rounded-full px-2.5 py-1.5 text-xs transition-colors ${selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-secondary/80"}`}
-              >
-                {FOCUS_LABEL[focus]}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-pressed={recoverySelected}
-            onClick={() => onChange(recoverySelected
-              ? { ...session, dayType: "custom", name: "", elapsedMs: Math.max(session.elapsedMs, 30 * 60_000) }
-              : {
-                  ...session,
-                  dayType: "recovery",
-                  name: "恢复活动",
-                  exercises: [],
-                  elapsedMs: 0,
-                  startedAt: localDateTime(session.date, "12:00")?.toISOString() ?? session.startedAt,
-                  completedAt: localDateTime(session.date, "12:00")?.toISOString() ?? session.completedAt,
-                })}
-            className={`rounded-full px-2.5 py-1.5 text-xs transition-colors ${recoverySelected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-secondary/80"}`}
-          >
-            恢复
-          </button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-foreground">当天状态</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
+            {recoverySelected ? "恢复日只记休息，不用填时长、环境和动作。" : "可多选部位；记不清动作时只选部位也能保存。"}
+          </p>
         </div>
+        <DayStateSwitch
+          value={recoverySelected ? "rest" : "sport"}
+          restLabel="恢复"
+          sportLabel="锻炼"
+          ariaLabel="当天是锻炼还是恢复"
+          testId="calendar-state-switch"
+          onChange={switchState}
+        />
       </div>
 
-      {recoverySelected ? null : isNew ? (
+      {recoverySelected ? null : (
+        <div>
+          <p className="text-xs font-medium text-foreground">锻炼部位</p>
+          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="锻炼部位">
+            {FOCUS_ORDER.map((focus) => {
+              const isActive = activeFocuses.includes(focus);
+              return (
+                <button
+                  key={focus}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => onChange(toggleFocus({ ...session, dayType: session.dayType === "recovery" ? "custom" : session.dayType }, focus))}
+                  className={`rounded-full px-2.5 py-1.5 text-xs transition-colors ${isActive ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground hover:bg-secondary/80"}`}
+                >
+                  {FOCUS_LABEL[focus]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {recoverySelected ? null : (
         <div className="grid grid-cols-2 gap-2">
-          <label className="text-xs" htmlFor="new-mode">环境
-            <select id="new-mode" value={session.mode} onChange={(event) => {
+          <label className="text-xs" htmlFor="edit-mode">环境
+            <select id="edit-mode" value={session.mode} onChange={(event) => {
               const mode = event.target.value as Mode;
               const keep = session.exercises.filter((exercise) => mode === "travel" ? exercise.equipment !== "dumbbell" : true);
               onChange({ ...session, mode, exercises: keep });
@@ -694,14 +889,10 @@ function EditForm({ session, today, errors, isNew = false, onChange, onCancel, o
               <option value="travel">出差徒手</option>
             </select>
           </label>
-          <label className="text-xs" htmlFor="edit-minutes">大约分钟
-            <input id="edit-minutes" inputMode="numeric" value={minutes} onChange={(event) => { if (/^\d{0,3}$/.test(event.target.value)) onChange(withSessionClock(session, "minutes", event.target.value || "0")); }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
+          <label className="text-xs" htmlFor="edit-minutes">时长（分钟）
+            <input id="edit-minutes" inputMode="numeric" value={minutes} onChange={(event) => { if (/^\d{0,3}$/.test(event.target.value)) onChange(withDurationMinutes(session, event.target.value || "0")); }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
           </label>
         </div>
-      ) : (
-        <label className="block text-xs" htmlFor="edit-name">名称
-          <input id="edit-name" maxLength={40} value={session.name} onChange={(event) => onChange({ ...session, name: event.target.value })} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
-        </label>
       )}
 
       <label className="block text-xs" htmlFor="edit-date">日期
@@ -718,25 +909,9 @@ function EditForm({ session, today, errors, isNew = false, onChange, onCancel, o
             });
             return;
           }
-          onChange(withSessionClock({ ...session, date: nextDate }, "end", clockFromIso(session.completedAt)));
+          onChange(withSessionDate(session, nextDate));
         }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
       </label>
-
-      {recoverySelected || (isNew && !detailOpen) ? null : (
-        <div className={`grid gap-2 ${isNew ? "grid-cols-2" : "grid-cols-3"}`}>
-          <label className="text-xs" htmlFor="edit-start">开始
-            <input id="edit-start" type="time" value={clockFromIso(session.startedAt)} onChange={(event) => onChange(withSessionClock(session, "start", event.target.value))} className="mt-1 h-8 w-full rounded-lg border bg-card px-1" />
-          </label>
-          <label className="text-xs" htmlFor="edit-end">结束
-            <input id="edit-end" type="time" value={clockFromIso(session.completedAt)} onChange={(event) => onChange(withSessionClock(session, "end", event.target.value))} className="mt-1 h-8 w-full rounded-lg border bg-card px-1" />
-          </label>
-          {!isNew ? (
-            <label className="text-xs" htmlFor="edit-minutes-detail">分钟
-              <input id="edit-minutes-detail" inputMode="numeric" value={minutes} onChange={(event) => { if (/^\d{0,3}$/.test(event.target.value)) onChange(withSessionClock(session, "minutes", event.target.value || "0")); }} className="mt-1 h-8 w-full rounded-lg border bg-card px-2" />
-            </label>
-          ) : null}
-        </div>
-      )}
 
       <label className="block text-xs" htmlFor="edit-notes">备注
         <Textarea id="edit-notes" maxLength={200} value={session.notes} onChange={(event) => onChange({ ...session, notes: event.target.value })} className="mt-1" placeholder={recoverySelected ? "可选，比如拉伸、散步、睡眠" : "可选，比如练完感觉、场地"} />
@@ -812,9 +987,26 @@ function EditForm({ session, today, errors, isNew = false, onChange, onCancel, o
 
       {addError ? <p role="alert" className="text-xs text-destructive">{addError}</p> : null}
       {errors.length > 0 ? <ul role="alert" className="text-xs text-destructive">{errors.map((error) => <li key={error}>{error}</li>)}</ul> : null}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2 pt-1">
         <Button type="submit" className="h-8"><SaveIcon />{isNew ? "保存记录" : "保存修改"}</Button>
         <Button type="button" variant="outline" className="h-8" onClick={onCancel}>取消</Button>
+        {!isNew ? (
+          confirmDelete ? (
+            <div className="ml-auto flex items-center gap-1.5" role="group" aria-label="确认删除">
+              <Button type="button" variant="destructive" className="h-8" data-testid="confirm-delete-day-record" onClick={onConfirmDelete}>确认删除</Button>
+              <Button type="button" variant="outline" className="h-8" onClick={onCancelDelete}>不删了</Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="destructive"
+              className="ml-auto h-8"
+              data-testid="delete-day-record"
+              title="删除这条记录"
+              onClick={onRequestDelete}
+            ><TrashIcon />删除</Button>
+          )
+        ) : null}
       </div>
     </form>
   );
@@ -923,6 +1115,31 @@ function numberOrUndefined(raw: string): number | undefined | null {
   if (trimmed === "") return undefined;
   if (!/^\d+$/.test(trimmed)) return null;
   return Number(trimmed);
+}
+
+function withDurationMinutes(session: CompletedSession, raw: string): CompletedSession {
+  const minutes = Number(raw);
+  if (!Number.isInteger(minutes) || minutes < 0) return session;
+  const start = localDateTime(session.date, clockFromIso(session.startedAt));
+  if (!start) return session;
+  const elapsedMs = minutes * 60_000;
+  return {
+    ...session,
+    startedAt: start.toISOString(),
+    completedAt: new Date(start.getTime() + elapsedMs).toISOString(),
+    elapsedMs,
+  };
+}
+
+function withSessionDate(session: CompletedSession, nextDate: string): CompletedSession {
+  const start = localDateTime(nextDate, clockFromIso(session.startedAt));
+  if (!start) return { ...session, date: nextDate };
+  return {
+    ...session,
+    date: nextDate,
+    startedAt: start.toISOString(),
+    completedAt: new Date(start.getTime() + session.elapsedMs).toISOString(),
+  };
 }
 
 function updateSet(session: CompletedSession, exerciseIndex: number, setIndex: number, patch: Partial<SetRecord>): CompletedSession {

@@ -45,7 +45,7 @@ export function AssistantMascot({
   const bodyGradId = `mascot-body-${uid}`;
   const clipBodyId = `mascot-clip-${uid}`;
 
-  // 曜石黑主题：黑金 AI 健身伙伴形象，保留尺寸与动画容器约定。
+  // 曜石黑主题：软萌黑金小煤球精灵形象，保留尺寸与动画容器约定。
   if (state.settings.skin === "obsidian") {
     const src = mood === "cheer" || mood === "talking"
       ? "/design-icons/obsidian/mascot-cheer.png"

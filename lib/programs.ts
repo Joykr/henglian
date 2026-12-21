@@ -15,6 +15,8 @@ interface Slot {
   weekday: number;
   dayType: DayType;
   lighter?: boolean;
+  focus?: SessionFocus;
+  label?: string;
 }
 
 export const WEEK_PLAN: Record<Frequency, Slot[]> = {
@@ -24,10 +26,10 @@ export const WEEK_PLAN: Record<Frequency, Slot[]> = {
     { weekday: 5, dayType: "legs" },
   ],
   4: [
-    { weekday: 1, dayType: "push" },
-    { weekday: 2, dayType: "pull" },
-    { weekday: 4, dayType: "legs" },
-    { weekday: 6, dayType: "core" },
+    { weekday: 1, dayType: "pull", focus: "back", label: "背" },
+    { weekday: 2, dayType: "legs", label: "臀腿" },
+    { weekday: 4, dayType: "push", label: "胸 + 肩" },
+    { weekday: 6, dayType: "legs", label: "臀腿" },
   ],
   5: [
     { weekday: 1, dayType: "push" },
@@ -195,7 +197,7 @@ function datesInWeek(date: Date): string[] {
   return datesInIsoWeek(date);
 }
 
-export function buildWorkout(settings: Settings, date: Date, dayType: DayType, lighter = false): DayPlan {
+export function buildWorkout(settings: Settings, date: Date, dayType: DayType, lighter = false, labelOverride?: string): DayPlan {
   const resolved = resolveMode(settings, date);
   let ids = idsFor(dayType, resolved.mode, settings.experience);
   if (lighter) ids = ids.slice(0, 4);
@@ -241,7 +243,7 @@ export function buildWorkout(settings: Settings, date: Date, dayType: DayType, l
   if (settings.goal === "cut") notes.push(NO_SPOT_REDUCTION);
   notes.push("感到的应是肌肉在用力。出现尖锐疼痛、关节刺痛或麻木，就停止这个动作。");
 
-  const title = `${DAY_LABEL[dayType]} · ${MODE_LABEL[resolved.mode]}`;
+  const title = `${labelOverride ?? DAY_LABEL[dayType]} · ${MODE_LABEL[resolved.mode]}`;
   return {
     date: formatLocalDate(date),
     weekday: weekdayMon1(date),
@@ -448,8 +450,8 @@ export function recommendedWeek(settings: Settings, today: Date): WeekCell[] {
       weekday: index + 1,
       kind: slot ? "train" : "rest",
       dayType: slot?.dayType ?? null,
-      focus: null,
-      label: slot ? DAY_LABEL[slot.dayType] : "恢复",
+      focus: slot?.focus ?? null,
+      label: slot ? (slot.label ?? DAY_LABEL[slot.dayType]) : "恢复",
       isToday,
     };
   });

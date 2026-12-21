@@ -230,7 +230,7 @@ export function AssistantFloat() {
         }}
         className="assistant-orb-avatar relative flex size-12 shrink-0 items-center justify-center rounded-full"
       >
-        <MascotAvatar active={streaming} className="size-11" />
+        <MascotAvatar active={streaming} className="size-12" />
         {muted ? (
           <span
             aria-hidden="true"
